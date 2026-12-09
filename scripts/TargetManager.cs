@@ -24,6 +24,10 @@ public partial class TargetManager : Node3D
     // Silhouette : pieds à Pos, corps en capsule, tête en sphère.
     const float BodyRadius = 0.22f, BodyY0 = 0.25f, BodyY1 = 1.33f;
     const float HeadRadius = 0.13f, HeadY = 1.62f;
+    const int BodyShotsToKill = 4;
+
+    /// <summary>Le dernier Raycast a touché la tête d'une silhouette.</summary>
+    public bool LastHitHead { get; private set; }
 
     public Player Player;
     public Main World;
@@ -489,7 +493,7 @@ public partial class TargetManager : Node3D
         _list.Add(new Target
         {
             Pos = p,
-            Hp = 1,
+            Hp = BodyShotsToKill,
             SpawnT = t,
             VelX = -side * speed,
             Human = true,
@@ -525,15 +529,16 @@ public partial class TargetManager : Node3D
     {
         tHit = float.MaxValue;
         Target best = null;
+        LastHitHead = false;
         float r = Settings.I.TargetRadius;
         foreach (var tg in _list)
         {
             if (tg.Human)
             {
-                float th = Mathf.Min(
-                    RaySphere(o, d, tg.Pos + new Vector3(0, HeadY, 0), HeadRadius),
-                    RayCapsuleY(o, d, tg.Pos, BodyY0, BodyY1, BodyRadius));
-                if (th < tHit) { tHit = th; best = tg; }
+                float tHead = RaySphere(o, d, tg.Pos + new Vector3(0, HeadY, 0), HeadRadius);
+                float tBody = RayCapsuleY(o, d, tg.Pos, BodyY0, BodyY1, BodyRadius);
+                float th = Mathf.Min(tHead, tBody);
+                if (th < tHit) { tHit = th; best = tg; LastHitHead = tHead <= tBody; }
                 continue;
             }
             Vector3 oc = o - tg.Pos;
@@ -591,11 +596,25 @@ public partial class TargetManager : Node3D
     /// <summary>Retire un PV, renvoie true si la boule est détruite.</summary>
     public bool Damage(Target tg, int damage = 1)
     {
-        tg.Hp -= damage;
-        if (tg.Hp > 0)
+        if (tg.Human)
         {
-            tg.Mesh.MaterialOverride = _matHurt;
-            return false;
+            // Silhouette : 1 balle dans la tête, 4 dans le corps (les snipers tuent au corps).
+            tg.Hp -= LastHitHead || damage >= 99 ? tg.Hp : 1;
+            if (tg.Hp > 0)
+            {
+                foreach (Node c in tg.Mesh.GetChildren())
+                    if (c is MeshInstance3D m) m.MaterialOverride = _matHurt;
+                return false;
+            }
+        }
+        else
+        {
+            tg.Hp -= damage;
+            if (tg.Hp > 0)
+            {
+                tg.Mesh.MaterialOverride = _matHurt;
+                return false;
+            }
         }
 
         double t = GameClock.T;
