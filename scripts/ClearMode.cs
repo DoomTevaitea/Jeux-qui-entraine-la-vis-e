@@ -57,18 +57,21 @@ public partial class ClearMode : Node3D
 
     static readonly Spot[] Spots =
     {
-        // Rangée 1 (juste après le spawn)
-        S(-28.5f, -6.5f), S(-16.5f, -6.5f), S(-7.5f, 2.5f), S(-4.5f, -6.5f),
-        S(4.5f, -6.5f), S(7.5f, 2.5f), S(16.5f, 2.5f), S(28.5f, -6.5f),
-        // Rangée 2
-        S(-28.5f, -18.5f), S(-16.5f, -18.5f), S(-7.5f, -9.5f), S(4.5f, -18.5f),
-        S(16.5f, -9.5f), S(28.5f, -18.5f),
-        // Rangée 3
-        S(-28.5f, -21.5f), S(-7.5f, -30.5f), S(4.5f, -21.5f), S(16.5f, -30.5f), S(28.5f, -21.5f),
-        // Fond
-        S(-28.5f, -43.5f), S(-16.5f, -33.5f), S(-4.5f, -43.5f), S(16.5f, -43.5f),
-        // Plateforme (en hauteur)
-        S(24f, -43.5f, PlatY), S(29f, -41.5f, PlatY),
+        // Angles proches en entrant sur le site
+        S(-16.5f, -13.5f),   // coin à gauche de l'entrée
+        S(-3f, -16.3f),      // derrière la caisse à droite de l'entrée
+        S(6.5f, -13.5f),     // coin au fond à droite
+        // Milieu du site
+        S(-4f, -24.2f), S(-6.4f, -22f),  // derrière la double caisse
+        S(1f, -20f),         // derrière le muret
+        S(-10f, -25.4f),     // derrière le pilier
+        S(0f, -26.3f),       // derrière la petite caisse
+        // Fond du site
+        S(-16.5f, -30.5f), S(-14f, -28.6f),
+        // Passerelle (en hauteur)
+        S(-8f, -30.5f, PlatY), S(0f, -30.5f, PlatY), S(6f, -30.5f, PlatY),
+        // Petite salle (à gauche du site)
+        S(-22.5f, -27f), S(-22.5f, -23f),
     };
 
     public override void _Ready()
@@ -169,8 +172,9 @@ public partial class ClearMode : Node3D
     }
 
     /// <summary>
-    /// Map originale en petites salles (~12 m) reliées par des portes décalées :
-    /// pas de longue ligne de vue, des duels à courte distance à chaque angle.
+    /// Map originale façon site de plant : spawn, couloir coudé (pas de ligne droite vers le site),
+    /// une seule entrée qui débouche dans un coin, un site compact avec plein d'angles,
+    /// une passerelle au fond et une petite salle collée au site.
     /// </summary>
     void BuildMap()
     {
@@ -178,42 +182,51 @@ public partial class ClearMode : Node3D
         AddChild(_mapRoot);
         Blocks.Clear();
 
-        float x0 = Main.RoomMin.X, x1 = Main.RoomMax.X, z0 = Main.RoomMin.Z;
+        // ----- Spawn (x -6..6, z 4..15) : sortie nord masquée par un muret.
+        WallZ(4, Main.RoomMax.Z, -6);
+        WallZ(4, Main.RoomMax.Z, 6);
+        WallX(-6, -2, 4);
+        WallX(2, 6, 4);
+        WallX(-3, 3, 7);
 
-        // Spawn (x -6..6, z 4..15) : porte au centre masquée par un muret, portes sur les côtés.
-        WallX(-2.5f, 2.5f, 7);
-        LineZ(-6, z0, Main.RoomMax.Z, (-5f, -2.5f), (-26f, -23.5f), (-40f, -37.5f), (9f, 12f));
-        LineZ(6, z0, Main.RoomMax.Z, (-14f, -11.5f), (-30f, -27.5f), (-43f, -40.5f), (9f, 12f));
+        // ----- Couloir coudé : nord (x -2..2, z -8..4) puis ouest (x -12..-2, z -8..-4).
+        WallZ(-4, 4, -2);
+        WallZ(-8, 4, 2);
+        WallX(-12, -2, -4);
+        WallZ(-8, -4, -12);
+        WallX(-8, 2, -8);
 
-        // Rangées de salles (murs est-ouest), portes décalées d'une rangée à l'autre.
-        LineX(4, x0, x1, (-24f, -21.5f), (-1.5f, 1.5f), (21.5f, 24f));
-        LineX(-8, x0, x1, (-13f, -10.5f), (-2f, 1f), (9f, 11.5f), (24f, 26.5f));
-        LineX(-20, x0, x1, (-27f, -24.5f), (-10f, -7.5f), (2f, 4.5f), (13f, 15.5f));
-        LineX(-32, x0, x1, (-21f, -18.5f), (-4f, -1.5f), (7f, 9.5f), (20f, 22.5f));
+        // ----- Entrée du site (x -12..-8, z -12..-8), elle débouche dans le coin sud-ouest.
+        WallZ(-12, -8, -12);
+        WallZ(-12, -8, -8);
 
-        // Colonnes de salles (murs nord-sud).
-        LineZ(-18, z0, 4, (-41f, -38.5f), (-28f, -25.5f), (-15f, -12.5f), (-3f, -0.5f));
-        LineZ(18, z0, 4, (-38f, -35.5f), (-18f, -15.5f), (-6f, -3.5f));
+        // ----- Site (x -18..8, z -32..-12).
+        WallX(-18, -12, -12);
+        WallX(-8, 8, -12);
+        WallX(-18, 8, -32);
+        WallZ(-32, -12, 8);
+        LineZ(-18, -32, -12, (-27f, -23f));          // porte vers la petite salle
 
-        // Plateforme surélevée au fond à droite, avec une rampe.
-        Block(new Vector3(18.3f, 0, -45), new Vector3(30, PlatY, -40), _platMat);
-        BuildRamp(new Vector3(27, 0, -33), new Vector3(27, PlatY + 0.1f, -40), 4f);
+        // ----- Petite salle (x -24..-18, z -28..-22), accessible seulement depuis le site.
+        WallX(-24, -18, -28);
+        WallX(-24, -18, -22);
+        WallZ(-28, -22, -24);
 
-        // Caisses : couverts pour les duels.
-        Box(-12, -2, 1.6f, 1.6f);
-        Box(0, -14, 2f, 2f);
-        Box(12, -2, 1.4f, 1.4f);
-        Box(-24, -14, 1.6f, 1.6f);
-        Box(24, -14, 1.4f, 2.2f);
-        Box(-12, -26, 2f, 2f);
-        Box(12, -26, 1.4f, 1.4f);
-        Box(24, -26, 1.6f, 1.6f);
-        Box(-24, -27, 1.2f, 1.2f);
-        Box(0, -38, 1.8f, 1.8f);
-        Box(-24, -38, 1.4f, 1.4f);
-        Box(-12, -40, 1.2f, 2.2f);
-        Box(-18, 10, 1.6f, 1.6f);
-        Box(18, 10, 1.6f, 1.6f);
+        // ----- Passerelle au fond (x -10..8, z -32..-27) avec rebord et rampe à droite.
+        Block(new Vector3(-10, 0, -32), new Vector3(8, PlatY, -27), _platMat);
+        Block(new Vector3(-10, PlatY, -27.3f), new Vector3(4, PlatY + 1f, -27), _wallMat);
+        BuildRamp(new Vector3(6, 0, -20), new Vector3(6, PlatY + 0.1f, -27), 4f);
+
+        // ----- Couverts du site.
+        Box(-4, -22, 2.2f, 2f);                       // double caisse
+        Box(-4.3f, -22.3f, 1.2f, 1f, 2f);
+        Box(-4, -15, 1.2f, 1.2f);                     // caisse juste à droite de l'entrée
+        Box(4, -15, 1.4f, 1.4f);
+        Box(-14, -27, 1.4f, 1.4f);
+        Box(0, -25, 1.2f, 1.2f);
+        Block(new Vector3(-1, 0, -19.3f), new Vector3(3, 1.1f, -18.7f), _wallMat);              // muret
+        Block(new Vector3(-10.6f, 0, -24.6f), new Vector3(-9.4f, Wh, -23.4f), _wallMat);         // pilier
+        Box(-22.5f, -25, 1.2f, 1.2f);                 // caisse dans la petite salle
     }
 
     void BuildRamp(Vector3 low, Vector3 high, float width)
@@ -247,6 +260,8 @@ public partial class ClearMode : Node3D
             Blocks.Add((new Vector3(low.X - hw, 0, z0), new Vector3(low.X + hw, top, z1)));
         }
     }
+
+
 
 
     // ---------------------------------------------------------------- Bots
