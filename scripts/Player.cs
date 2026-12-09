@@ -24,6 +24,18 @@ public partial class Player : CharacterBody3D
 
     public Vector3 SpawnPoint = new(0, 0, 10);
 
+    // Points de vie (mode Combat).
+    public const int MaxHealth = 100;
+    public int Health = MaxHealth;
+    public double LastHurtT = -10;
+
+    public void TakeDamage(int amount)
+    {
+        Health = Mathf.Max(0, Health - amount);
+        LastHurtT = GameClock.T;
+        Sfx.Play("hurt", Settings.I.VolumeHits, 0.05f);
+    }
+
     // Fixés par l'arme : vitesse (arme lourde, zoom) et sensi en zoom.
     public float SpeedMult = 1f;
     public float SensMult = 1f;
@@ -66,6 +78,7 @@ public partial class Player : CharacterBody3D
     {
         GlobalPosition = SpawnPoint;
         Velocity = Vector3.Zero;
+        Health = MaxHealth;
         Yaw = 0;
         Pitch = 0;
         _prevPos = _currPos = SpawnPoint;

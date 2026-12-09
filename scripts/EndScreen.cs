@@ -10,7 +10,7 @@ public partial class EndScreen : CanvasLayer
     public event Action SettingsRequested;
     public event Action MainMenuRequested;
 
-    Label _subtitle, _score, _record;
+    Label _title, _subtitle, _score, _record;
     GridContainer _grid;
 
     void AddRow(string name, string value)
@@ -57,8 +57,8 @@ public partial class EndScreen : CanvasLayer
         box.AddThemeConstantOverride("separation", 10);
         panel.AddChild(box);
 
-        var title = Centered("PARTIE TERMINÉE", 30);
-        box.AddChild(title);
+        _title = Centered("PARTIE TERMINÉE", 30);
+        box.AddChild(_title);
 
         _subtitle = Centered("", 16);
         _subtitle.Modulate = new Color(1, 1, 1, 0.65f);
@@ -123,10 +123,21 @@ public partial class EndScreen : CanvasLayer
     }
 
     /// <summary>Remplit l'écran avec les résultats de la partie qui vient de finir.</summary>
-    public void Show(string weaponName)
+    public void Show(string weaponName, ClearResult combat = ClearResult.InProgress, int botsLeft = 0)
     {
         var s = Settings.I;
-        _subtitle.Text = $"{Scenarios.CurrentLabel()}   •   {s.RunDuration:0} s   •   {weaponName}";
+        bool isCombat = combat != ClearResult.InProgress;
+        _title.Text = combat switch
+        {
+            ClearResult.Win => "SITE NETTOYÉ",
+            ClearResult.Dead => "TU ES MORT",
+            _ => "PARTIE TERMINÉE",
+        };
+        _title.AddThemeColorOverride("font_color", combat == ClearResult.Dead ? new Color(1f, 0.35f, 0.35f)
+            : combat == ClearResult.Win ? new Color(0.5f, 1f, 0.5f) : Colors.White);
+        _subtitle.Text = isCombat
+            ? $"{Scenarios.CurrentLabel()}   •   {Stats.ActiveTime:0.0} s   •   {weaponName}"
+            : $"{Scenarios.CurrentLabel()}   •   {s.RunDuration:0} s   •   {weaponName}";
         _score.Text = Session.Score.ToString("N0");
 
         if (Session.NewRecord)
@@ -144,6 +155,14 @@ public partial class EndScreen : CanvasLayer
         {
             _grid.RemoveChild(c);
             c.QueueFree();
+        }
+        if (isCombat)
+        {
+            AddRow("Bots éliminés", $"{Stats.Kills} / {ClearMode.BotCount}");
+            AddRow("Temps", $"{Stats.ActiveTime:0.0} s");
+            AddRow("Précision", $"{Stats.Accuracy:0.0} %  ({Stats.Hits} / {Stats.Shots})");
+            AddRow("Bots restants", botsLeft.ToString());
+            return;
         }
         AddRow("Boules détruites", Stats.Kills.ToString());
         AddRow("Précision", $"{Stats.Accuracy:0.0} %  ({Stats.Hits} / {Stats.Shots})");

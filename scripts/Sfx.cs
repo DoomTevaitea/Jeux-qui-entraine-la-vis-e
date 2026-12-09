@@ -25,6 +25,7 @@ public partial class Sfx : Node
 
         Add("hit", Tone(new[] { 2400f, 3600f }, 0.07f, 0.018f, 0.45f), 4);
         Add("kill", Kill(), 3);
+        Add("hurt", Thud(0.2f, 0.05f, 140f, 0.25f, 0.9f, 31), 3);
         Add("step", Thud(0.13f, 0.035f, 85f, 0.08f, 0.55f, 11), 3);
         Add("land", Thud(0.22f, 0.06f, 65f, 0.06f, 0.8f, 12), 2);
         Add("magout", Clicks(new[] { 0f, 0.05f }, 0.2f, 0.35f, 21), 1);

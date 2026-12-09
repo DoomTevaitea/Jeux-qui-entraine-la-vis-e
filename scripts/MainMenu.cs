@@ -104,7 +104,7 @@ public partial class MainMenu : CanvasLayer
     {
         Color accent = Scenarios.GroupColor(g);
 
-        var col = new VBoxContainer { CustomMinimumSize = new Vector2(350, 0) };
+        var col = new VBoxContainer { CustomMinimumSize = new Vector2(300, 0) };
         col.AddThemeConstantOverride("separation", 10);
 
         var header = new PanelContainer();
@@ -136,7 +136,7 @@ public partial class MainMenu : CanvasLayer
     {
         var btn = new Button
         {
-            CustomMinimumSize = new Vector2(350, 96),
+            CustomMinimumSize = new Vector2(300, 114),
             FocusMode = Control.FocusModeEnum.None,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
         };
@@ -162,7 +162,7 @@ public partial class MainMenu : CanvasLayer
         n.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         top.AddChild(n);
 
-        string key = $"{sc.Id}_{Settings.I.RunDuration:0}";
+        string key = Scenarios.RecordKeyFor(sc);
         int best = sc.Untimed ? 0 : Session.GetBest(key);
         string recText = sc.Untimed ? "Sans chrono" : best > 0 ? $"Record {best:N0}" : "Pas de record";
         var rec = Label(recText, 14, HorizontalAlignment.Right);

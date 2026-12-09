@@ -101,7 +101,8 @@ public partial class Hud : CanvasLayer
 
     Control _root;
     Crosshair _cross;
-    Label _fps, _stats, _ammo, _speed, _timer, _hint, _weaponName, _weaponList, _countdown;
+    Label _fps, _stats, _ammo, _speed, _timer, _hint, _weaponName, _weaponList, _countdown, _hp;
+    ColorRect _hurt;
     double _textTimer;
     float _frameMs;
 
@@ -110,6 +111,11 @@ public partial class Hud : CanvasLayer
         _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = Ui.MakeTheme() };
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_root);
+
+        // Flash rouge quand un bot te touche.
+        _hurt = new ColorRect { Color = new Color(0.9f, 0.05f, 0.05f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _hurt.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _root.AddChild(_hurt);
 
         _cross = new Crosshair { MouseFilter = Control.MouseFilterEnum.Ignore, Weapon = Weapon };
         _cross.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -125,6 +131,7 @@ public partial class Hud : CanvasLayer
         _timer = Ui.MakeLabel(_root, new Vector4(0.5f, 0, 0.5f, 0), new Vector4(-450, 12, 450, 120), HorizontalAlignment.Center, 22);
         _countdown = Ui.MakeLabel(_root, new Vector4(0.5f, 0.5f, 0.5f, 0.5f), new Vector4(-200, -220, 200, -80), HorizontalAlignment.Center, 96);
         _countdown.AddThemeColorOverride("font_color", new Color(0.3f, 0.9f, 1f));
+        _hp = Ui.MakeLabel(_root, new Vector4(0, 1, 0, 1), new Vector4(24, -100, 400, -44), HorizontalAlignment.Left, 40);
         _hint = Ui.MakeLabel(_root, new Vector4(0, 1, 0, 1), new Vector4(16, -36, 1000, -10), HorizontalAlignment.Left, 14);
         _hint.Text = "Échap : réglages   |   Retour arrière : rejouer   |   B : menu des armes   |   1 / 2 / molette : principale / secondaire   |   Clic droit : zoom   |   R : recharger";
         _hint.Modulate = new Color(1, 1, 1, 0.6f);
@@ -177,6 +184,17 @@ public partial class Hud : CanvasLayer
         _speed.Text = line1 + line2;
         _speed.AddThemeColorOverride("font_color", precise ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.6f, 0.3f));
 
+        // Mode Combat : vie, bots restants, flash rouge.
+        bool combat = s.Mode == TargetMode.Combat;
+        _hp.Visible = combat;
+        float hurtAlpha = combat ? Mathf.Clamp(0.35f - (float)(GameClock.T - Player.LastHurtT) * 1.2f, 0f, 0.35f) : 0f;
+        _hurt.Color = new Color(0.9f, 0.05f, 0.05f, hurtAlpha);
+        if (combat)
+        {
+            _hp.Text = $"{Player.Health} PV";
+            _hp.AddThemeColorOverride("font_color", Player.Health > 50 ? Colors.White : new Color(1f, 0.35f, 0.3f));
+        }
+
         string mode = Scenarios.CurrentLabel();
         switch (Session.State)
         {
@@ -190,6 +208,10 @@ public partial class Hud : CanvasLayer
             case RunState.Countdown:
                 _timer.Text = $"{mode}   •   {s.RunDuration:0} s";
                 _countdown.Text = Mathf.CeilToInt((float)Session.CountdownLeft).ToString();
+                break;
+            case RunState.Running when combat:
+                _timer.Text = $"{mode}   •   Bots restants : {Weapon.World.Clear.Alive} / {ClearMode.BotCount}   •   {Stats.ActiveTime:0.0} s";
+                _countdown.Text = Stats.ActiveTime < 0.6 ? "GO" : "";
                 break;
             case RunState.Running:
                 _timer.Text = $"{mode}   •   {s.RunDuration - Stats.ActiveTime:0.0} s   •   Score {Session.ComputeScore():N0}";

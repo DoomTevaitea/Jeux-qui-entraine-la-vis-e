@@ -18,6 +18,7 @@ public partial class Main : Node3D
     Menu _menu;
     BuyMenu _buy;
     EndScreen _end;
+    public ClearMode Clear { get; private set; }
     MainMenu _main;
 
     const string GridShader = @"
@@ -71,6 +72,9 @@ void fragment() {
 
         _weapon = new Weapon { Name = "Weapon", Player = _player, Targets = _targets, World = this, ProcessMode = ProcessModeEnum.Pausable };
         AddChild(_weapon);
+
+        Clear = new ClearMode { Name = "Combat", Player = _player, World = this, Weapon = _weapon, ProcessMode = ProcessModeEnum.Pausable };
+        AddChild(Clear);
 
         _hud = new Hud { Name = "Hud", Player = _player, Weapon = _weapon, ProcessMode = ProcessModeEnum.Pausable };
         AddChild(_hud);
@@ -311,6 +315,17 @@ void fragment() {
                 }
                 break;
 
+            case RunState.Running when s.Mode == TargetMode.Combat:
+                Stats.ActiveTime += delta;
+                if (Clear.Result != ClearResult.InProgress)
+                {
+                    // Bonus de victoire : plus tu nettoies vite, plus il est gros.
+                    int bonus = Clear.Result == ClearResult.Win ? Mathf.Max(0, (int)((240 - Stats.ActiveTime) * 25)) : 0;
+                    Session.Finish(bonus);
+                    ShowEndScreen();
+                }
+                break;
+
             case RunState.Running:
                 Stats.ActiveTime += delta;
                 if (Stats.ActiveTime >= s.RunDuration)
@@ -331,7 +346,8 @@ void fragment() {
         _end.Visible = false;
         ResetSession();
 
-        if (Settings.I.RunDuration > 0 && !Settings.I.Untimed)
+        bool combat = Settings.I.Mode == TargetMode.Combat;
+        if (combat || (Settings.I.RunDuration > 0 && !Settings.I.Untimed))
         {
             Session.State = RunState.Countdown;
             Session.CountdownEnd = GameClock.T + Session.CountdownTime;
@@ -379,7 +395,10 @@ void fragment() {
 
     void ShowEndScreen()
     {
-        _end.Show(_weapon.Def.Name);
+        if (Settings.I.Mode == TargetMode.Combat)
+            _end.Show(_weapon.Def.Name, Clear.Result, Clear.Alive);
+        else
+            _end.Show(_weapon.Def.Name);
         _end.Visible = true;
         GetTree().Paused = true;
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -439,6 +458,14 @@ void fragment() {
 
     void ResetSession()
     {
+        bool combat = Settings.I.Mode == TargetMode.Combat;
+        Clear.SetActive(combat);
+        if (combat)
+        {
+            _player.SpawnPoint = TargetManager.DefaultSpawn;
+            _player.Respawn();
+        }
+        Clear.Reset();
         _targets.ResetSituation();
         Stats.Reset();
         _targets.ClearAll();
@@ -473,6 +500,15 @@ void fragment() {
         {
             best = tb;
             normal = nb;
+        }
+
+        foreach (var (wMin, wMax) in Clear.Blocks)
+        {
+            if (RayAabb(o, d, wMin, wMax, out float tc, out Vector3 nc) && tc < best)
+            {
+                best = tc;
+                normal = nc;
+            }
         }
 
         foreach (var (wMin, wMax) in _targets.Walls)

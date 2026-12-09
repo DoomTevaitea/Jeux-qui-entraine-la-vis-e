@@ -311,8 +311,15 @@ public partial class Weapon : Node3D
             Vector3 dir = Player.DirFromAngles(Player.Yaw - (rec.X + rnd.X), Player.Pitch + rec.Y + rnd.Y);
             float worldT = World.RaycastWorld(origin, dir, out Vector3 normal);
             var target = Targets.Raycast(origin, dir, out float targetT);
+            var bot = World.Clear.Raycast(origin, dir, out float botT);
 
-            if (target != null && targetT < worldT)
+            if (bot != null && botT < worldT && (target == null || botT < targetT))
+            {
+                anyHit = true;
+                killed |= World.Clear.Damage(bot, Def.Damage);
+                if (s.Tracers) SpawnTracer(muzzle, origin + dir * botT, t);
+            }
+            else if (target != null && targetT < worldT)
             {
                 anyHit = true;
                 killed |= Targets.Damage(target, Def.Damage);
@@ -424,7 +431,7 @@ public partial class Weapon : Node3D
         Sfx.Play("magout", 0.8f);
     }
 
-    void SpawnTracer(Vector3 from, Vector3 to, double t)
+    public void SpawnTracer(Vector3 from, Vector3 to, double t)
     {
         // La traçante démarre un peu devant le canon pour ne pas faire un gros trait à l'écran.
         Vector3 toward = to - from;

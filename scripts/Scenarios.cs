@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace AimTrainer;
 
-public enum ScenarioGroup { Flick, Click, Tracking, Situations }
+public enum ScenarioGroup { Flick, Click, Tracking, Situations, Combat }
 
 public enum ScenarioId
 {
@@ -12,6 +12,7 @@ public enum ScenarioId
     ClickTete, ClickMicro, ClickReflexes,
     TrackStrafe, TrackRapide, TrackMulti,
     Situation,
+    CombatFixe, CombatMobile,
 }
 
 /// <summary>Un sous-mode : un nom, une description et les réglages de cibles qu'il applique.</summary>
@@ -37,6 +38,20 @@ public static class Scenarios
     static ScenarioDef[] BuildAll()
     {
         var list = new System.Collections.Generic.List<ScenarioDef>(Timed);
+        // ---------------- COMBAT ----------------
+        list.Add(new ScenarioDef
+        {
+            Id = ScenarioId.CombatFixe, Group = ScenarioGroup.Combat, Name = "Bots immobiles",
+            Description = "10 bots cachés dans les coins, ils ripostent. Vérifie chaque angle.",
+            Apply = s => { s.Mode = TargetMode.Combat; s.BotsMove = false; },
+        });
+        list.Add(new ScenarioDef
+        {
+            Id = ScenarioId.CombatMobile, Group = ScenarioGroup.Combat, Name = "Bots mobiles",
+            Description = "Pareil, mais ils se décalent de leur angle en marchant ou en courant.",
+            Apply = s => { s.Mode = TargetMode.Combat; s.BotsMove = true; },
+        });
+
         // ---------------- SITUATIONS (sans chrono) ----------------
         list.Add(new ScenarioDef
         {
@@ -165,6 +180,7 @@ public static class Scenarios
         ScenarioGroup.Flick => "FLICK",
         ScenarioGroup.Click => "CLICK",
         ScenarioGroup.Tracking => "TRACKING",
+        ScenarioGroup.Combat => "COMBAT",
         _ => "SITUATIONS",
     };
 
@@ -173,6 +189,7 @@ public static class Scenarios
         ScenarioGroup.Flick => "Aller vite et juste d'une cible à l'autre",
         ScenarioGroup.Click => "Tirs uniques, précis et au bon moment",
         ScenarioGroup.Tracking => "Garder le viseur sur une cible qui bouge",
+        ScenarioGroup.Combat => "Nettoie le site : 10 bots qui tirent",
         _ => "Sans chrono : des joueurs traversent une ouverture",
     };
 
@@ -181,16 +198,21 @@ public static class Scenarios
         ScenarioGroup.Flick => new Color(1f, 0.5f, 0.2f),
         ScenarioGroup.Click => new Color(0.3f, 0.9f, 1f),
         ScenarioGroup.Tracking => new Color(0.6f, 1f, 0.4f),
+        ScenarioGroup.Combat => new Color(0.75f, 0.55f, 1f),
         _ => new Color(1f, 0.35f, 0.45f),
     };
 
     /// <summary>Clé des records : sous-mode (ou mode libre) + durée de la partie.</summary>
     public static string RecordKey()
     {
+        if (Current != null) return RecordKeyFor(Current);
         var s = Settings.I;
-        string name = Current != null ? Current.Id.ToString() : "Libre_" + s.Mode;
-        return $"{name}_{s.RunDuration:0}";
+        return s.Mode == TargetMode.Combat ? $"Libre_Combat_{s.BotsMove}" : $"Libre_{s.Mode}_{s.RunDuration:0}";
     }
+
+    /// <summary>Le mode Combat n'a pas de durée : un seul record par sous-mode.</summary>
+    public static string RecordKeyFor(ScenarioDef sc) =>
+        sc.Group == ScenarioGroup.Combat ? sc.Id.ToString() : $"{sc.Id}_{Settings.I.RunDuration:0}";
 
     public static string CurrentLabel() =>
         Current != null ? $"{GroupTitle(Current.Group)} • {Current.Name}" : TargetModes.Label(Settings.I.Mode);

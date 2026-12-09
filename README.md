@@ -70,6 +70,19 @@ Au lancement, le menu propose 3 grands modes et leurs sous-modes (record affich�
 La durée (30 / 60 / 90 / 120 s) se choisit en haut du menu. On revient au menu avec Échap → « Menu principal »
 ou depuis l'écran de fin. Les sous-modes se règlent dans `scripts/Scenarios.cs`.
 
+## Combat (10 bots)
+
+Map originale : spawn protégé par un muret, cour avec passage étroit, long couloir à gauche, site de plant (sol jaune)
+avec des box, fenêtre entre la cour et le site, plateforme surélevée à l'est avec une rampe et un passage dessous.
+
+- 10 bots placés au hasard parmi 23 cachettes (coins, derrière les box, sur la plateforme, sous la dalle).
+- Ils te voient (ligne de vue + champ de vision), réagissent après un délai, puis ripostent.
+  Tu as 100 PV : 40 par balle au corps, 160 à la tête.
+- Les bots meurent en 1 balle dans la tête ou 4 dans le corps.
+- **Bots immobiles** ou **Bots mobiles** (ils se décalent de leur angle en marchant ou en courant).
+- Victoire quand les 10 sont morts (bonus de score si tu vas vite), défaite si tu meurs.
+- Réglages dans Échap → Bots : temps de réaction, précision, chance de headshot, cadence.
+
 ## Parties chronométrées
 
 Chaque mode se joue en partie chronométrée (60 s par défaut, réglable dans Cibles → « Durée d'une partie », 0 = mode libre) :

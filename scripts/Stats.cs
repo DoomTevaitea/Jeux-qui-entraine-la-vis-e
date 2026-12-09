@@ -40,10 +40,10 @@ public static class Session
     }
 
     /// <summary>Calcule le score final et enregistre le record si battu.</summary>
-    public static void Finish()
+    public static void Finish(int bonus = 0)
     {
         State = RunState.Finished;
-        Score = ComputeScore();
+        Score = ComputeScore() + bonus;
         string key = Scenarios.RecordKey();
         int previous = GetBest(key);
         NewRecord = Score > previous && Score > 0;

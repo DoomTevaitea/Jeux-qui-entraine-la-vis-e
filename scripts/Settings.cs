@@ -24,7 +24,7 @@ public sealed class SettingAttribute : Attribute
     }
 }
 
-public enum TargetMode { Flick, Multi, Mobile, MurDeSpray, MurTete, Micro, Passage }
+public enum TargetMode { Flick, Multi, Mobile, MurDeSpray, MurTete, Micro, Passage, Combat }
 
 public static class TargetModes
 {
@@ -37,6 +37,7 @@ public static class TargetModes
         TargetMode.MurTete => "Mur tête (immobile)",
         TargetMode.Micro => "Micro-ajustements",
         TargetMode.Passage => "Situations",
+        TargetMode.Combat => "Combat (10 bots)",
         _ => m.ToString(),
     };
 }
@@ -257,6 +258,21 @@ public class Settings
 
     /// <summary>Mode sans chrono : Situations.</summary>
     public bool Untimed => Mode == TargetMode.Passage;
+
+    [Setting("Bots", "Les bots bougent")]
+    public bool BotsMove = false;
+
+    [Setting("Bots", "Temps de réaction (s)", 0.1, 1.5, 0.05)]
+    public float BotReaction = 0.35f;
+
+    [Setting("Bots", "Précision (chance de toucher)", 0, 1, 0.05)]
+    public float BotAccuracy = 0.35f;
+
+    [Setting("Bots", "Chance de headshot quand ils touchent", 0, 1, 0.05)]
+    public float BotHeadshotChance = 0.15f;
+
+    [Setting("Bots", "Cadence de tir (balles/s)", 0.5, 10, 0.5)]
+    public float BotFireRate = 4f;
 
     [Setting("Cibles", "Durée d'une partie (s, 0 = libre)", 0, 600, 5)]
     public float RunDuration = 60f;
