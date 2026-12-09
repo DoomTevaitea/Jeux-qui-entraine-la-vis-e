@@ -173,7 +173,7 @@ public partial class MainMenu
         if (sc.Group == ScenarioGroup.Combat)
         {
             p.Add(("Bots", ClearMode.BotCount.ToString()));
-            p.Add(("Mouvement", t.BotsMove ? "Mobiles (A-D, rush)" : "Immobiles"));
+            p.Add(("Mouvement", t.BotsMove ? "Mobiles (A-D, arrêts, rush)" : "Immobiles"));
             p.Add(("Réaction des bots", $"{t.BotReaction * 1000:0} ms"));
             p.Add(("Précision des bots", $"{t.BotAccuracy * 100:0} %"));
             p.Add(("Chance de headshot", $"{t.BotHeadshotChance * 100:0} %"));

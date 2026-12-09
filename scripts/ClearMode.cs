@@ -33,6 +33,12 @@ public partial class ClearMode : Node3D
     const float RushChance = 0.35f;
     const float RushStop = 3f;           // à cette distance il arrête d'avancer et ne fait que se décaler
     const float BotRadius = 0.35f;
+    const float CrouchDrop = 0.45f;      // de combien la tête descend accroupi
+    const float CrouchTime = 0.12f;      // temps pour s'accroupir / se relever
+    const float CrouchChance = 0.35f;    // chance de s'accroupir à un arrêt
+    // Tir façon radiant : à l'arrêt il est précis et vise la tête, en courant il arrose.
+    const float StopAccuracyMult = 2.4f, StopHeadMult = 4f, MaxStopHead = 0.75f;
+    const float MovingAccuracyMult = 0.3f;
 
     public enum BotMove { Hold, Strafe, Rush }
 
@@ -48,6 +54,12 @@ public partial class ClearMode : Node3D
         public bool RushRolled;          // a déjà tiré au sort s'il rushe
         public float StrafeDir = 1f;
         public double NextStrafe, LostAt = -1;
+        public bool Stopped;             // arrêt net (counter-strafe) pour tirer
+        public bool WantCrouch;
+        public float Crouch;             // 0 = debout, 1 = accroupi
+        public MeshInstance3D Body, Head, Visor;
+        public float Drop => Crouch * CrouchDrop;
+        public float EyeY => HeadY - Drop;
         public double SeenAt = -1, NextShot, NextTurn, FlashUntil;
     }
 
@@ -281,10 +293,12 @@ public partial class ClearMode : Node3D
         SetHome(b);
 
         b.Node = new Node3D { Position = sp.Pos, Rotation = new Vector3(0, b.Yaw, 0) };
-        b.Node.AddChild(new MeshInstance3D { Mesh = _bodyMesh, MaterialOverride = _botMat, Position = new Vector3(0, (BodyY0 + BodyY1) / 2f, 0) });
-        b.Node.AddChild(new MeshInstance3D { Mesh = _headMesh, MaterialOverride = _botMat, Position = new Vector3(0, HeadY, 0) });
+        b.Body = new MeshInstance3D { Mesh = _bodyMesh, MaterialOverride = _botMat, Position = new Vector3(0, (BodyY0 + BodyY1) / 2f, 0) };
+        b.Node.AddChild(b.Body);
+        b.Head = new MeshInstance3D { Mesh = _headMesh, MaterialOverride = _botMat, Position = new Vector3(0, HeadY, 0) };
+        b.Node.AddChild(b.Head);
         // Visière : montre où le bot regarde.
-        b.Node.AddChild(new MeshInstance3D
+        b.Node.AddChild(b.Visor = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(0.2f, 0.06f, 0.06f) },
             MaterialOverride = _visorMat,
@@ -356,7 +370,7 @@ public partial class ClearMode : Node3D
         if (right == Vector3.Zero) right = Vector3.Right;
 
         // Le joueur le regarde vraiment en face ?
-        Vector3 toBot = (b.Pos + Vector3.Up * HeadY - eye).Normalized();
+        Vector3 toBot = (b.Pos + Vector3.Up * b.EyeY - eye).Normalized();
         bool faced = sees && look.Dot(toBot) > FaceCos;
 
         // Un bot caché tire une fois au sort quand tu t'approches : rush ou pas.
@@ -373,16 +387,31 @@ public partial class ClearMode : Node3D
         {
             if (sees) b.LostAt = -1;
             else if (b.LostAt < 0) b.LostAt = t;
-            else if (t - b.LostAt > 1.5) { b.Move = BotMove.Hold; SetHome(b); return; }
+            else if (t - b.LostAt > 1.5) { b.Move = BotMove.Hold; b.Stopped = b.WantCrouch = false; SetHome(b); return; }
         }
         if (b.Move == BotMove.Hold) return;
 
-        // A-D : il change de sens régulièrement, au hasard, et dès qu'il touche un mur.
+        // A-D avec des arrêts nets : il court, s'arrête (parfois accroupi) pour tirer, repart.
         if (t >= b.NextStrafe)
         {
-            if (_rng.Randf() < 0.8f || b.NextStrafe == 0) b.StrafeDir = -b.StrafeDir;
-            b.NextStrafe = t + _rng.RandfRange(0.25f, 0.65f);
+            if (b.Stopped || b.NextStrafe == 0)
+            {
+                b.Stopped = false;
+                b.WantCrouch = false;
+                if (_rng.Randf() < 0.75f) b.StrafeDir = -b.StrafeDir;
+                b.NextStrafe = t + _rng.RandfRange(0.1f, 0.28f);
+            }
+            else
+            {
+                b.Stopped = true;
+                b.WantCrouch = _rng.Randf() < CrouchChance;
+                b.NextStrafe = t + _rng.RandfRange(0.12f, 0.28f);
+                // Arrêt = tir tout de suite (s'il a déjà réagi).
+                if (sees) b.NextShot = Mathf.Min(b.NextShot, t + 0.03);
+            }
         }
+        if (b.Stopped) return;
+
         Vector3 lateral = right * b.StrafeDir;
         Vector3 vel = b.Move == BotMove.Rush
             ? toMe * (s.RunSpeed * 0.6f) + lateral * (s.RunSpeed * 0.8f)
@@ -390,8 +419,21 @@ public partial class ClearMode : Node3D
         if (!TryMove(b, vel * dt))
         {
             b.StrafeDir = -b.StrafeDir;
-            b.NextStrafe = t + _rng.RandfRange(0.25f, 0.65f);
         }
+    }
+
+    /// <summary>Accroupi : la tête et le haut du corps descendent (visuel et hitbox).</summary>
+    void UpdateCrouch(Bot b, float dt)
+    {
+        b.Crouch = Mathf.MoveToward(b.Crouch, b.WantCrouch ? 1f : 0f, dt / CrouchTime);
+        float drop = b.Drop;
+        float full = (BodyY1 - BodyY0) + BodyRadius * 2f;
+        float k = (full - drop) / full;
+        b.Body.Scale = new Vector3(1, k, 1);
+        b.Body.Position = new Vector3(0, (BodyY0 + BodyY1 - drop) / 2f, 0);
+        b.Head.Position = new Vector3(0, HeadY - drop, 0);
+        b.Visor.Position = new Vector3(0, HeadY + 0.02f - drop, -HeadRadius + 0.01f);
+        b.Flash.Position = new Vector3(0.18f, 1.35f - drop, -0.45f);
     }
 
     public override void _Process(double delta)
@@ -405,7 +447,7 @@ public partial class ClearMode : Node3D
 
         foreach (var b in Bots)
         {
-            Vector3 botEye = b.Pos + Vector3.Up * HeadY;
+            Vector3 botEye = b.Pos + Vector3.Up * b.EyeY;
             Vector3 toPlayer = eye - botEye;
             float dist = toPlayer.Length();
             Vector3 dir = toPlayer / Mathf.Max(dist, 0.001f);
@@ -427,7 +469,9 @@ public partial class ClearMode : Node3D
                 if (t - b.SeenAt >= s.BotReaction && t >= b.NextShot)
                 {
                     BotShoot(b, botEye, dir, dist);
-                    b.NextShot = t + 1.0 / Mathf.Max(0.5f, s.BotFireRate);
+                    // En courant il tire moins souvent qu'à l'arrêt.
+                    bool running = b.Move != BotMove.Hold && !b.Stopped;
+                    b.NextShot = t + (running ? 2.0 : 1.0) / Mathf.Max(0.5f, s.BotFireRate);
                 }
             }
             else
@@ -458,6 +502,7 @@ public partial class ClearMode : Node3D
                 b.Pos = b.Home + b.Side * b.Off;
             }
 
+            UpdateCrouch(b, dt);
             b.Node.Position = b.Pos;
             b.Node.Rotation = new Vector3(0, b.Yaw, 0);
             b.Flash.Visible = t < b.FlashUntil;
@@ -475,13 +520,27 @@ public partial class ClearMode : Node3D
         float p = s.BotAccuracy;
         if (Player.HorizontalSpeed > s.AccurateSpeed) p *= 0.6f;
         if (!Player.Grounded) p *= 0.6f;
-        if (b.Move != BotMove.Hold) p *= 0.85f;   // il tire en courant
+        float headChance = s.BotHeadshotChance;
+        if (b.Move != BotMove.Hold)
+        {
+            if (b.Stopped)
+            {
+                // Arrêt net : il vise la tête.
+                p = Mathf.Min(0.95f, p * StopAccuracyMult);
+                headChance = Mathf.Min(MaxStopHead, headChance * StopHeadMult);
+            }
+            else
+            {
+                p *= MovingAccuracyMult;   // tir en courant : imprécis
+                headChance = 0f;
+            }
+        }
         p *= Mathf.Clamp(1.15f - dist / 45f, 0.4f, 1f);
 
-        Vector3 muzzle = b.Node.ToGlobal(new Vector3(0.18f, 1.35f, -0.45f));
+        Vector3 muzzle = b.Flash.GlobalPosition;
         if (_rng.Randf() < p)
         {
-            bool head = _rng.Randf() < s.BotHeadshotChance;
+            bool head = _rng.Randf() < headChance;
             Player.TakeDamage(head ? 160 : 40);
             Weapon.SpawnTracer(muzzle, Player.Camera.GlobalPosition + Vector3.Down * 0.3f, t);
             if (Player.Health <= 0) Result = ClearResult.Dead;
@@ -506,8 +565,8 @@ public partial class ClearMode : Node3D
         if (!Active) return null;
         foreach (var b in Bots)
         {
-            float tHead = RaySphere(o, d, b.Pos + new Vector3(0, HeadY, 0), HeadRadius);
-            float tBody = RayCapsuleY(o, d, b.Pos, BodyY0, BodyY1, BodyRadius);
+            float tHead = RaySphere(o, d, b.Pos + new Vector3(0, b.EyeY, 0), HeadRadius);
+            float tBody = RayCapsuleY(o, d, b.Pos, BodyY0, BodyY1 - b.Drop, BodyRadius);
             float th = Mathf.Min(tHead, tBody);
             if (th < tHit) { tHit = th; best = b; LastHitHead = tHead <= tBody; }
         }

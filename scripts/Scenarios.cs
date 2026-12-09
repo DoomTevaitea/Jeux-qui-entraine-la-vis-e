@@ -49,7 +49,7 @@ public static class Scenarios
         list.Add(new ScenarioDef
         {
             Id = ScenarioId.CombatMobile, Group = ScenarioGroup.Combat, Name = "Bots mobiles",
-            Description = "Face à face ils font des A-D en tirant, et certains te rushent en se décalant en travers de ton viseur.",
+            Description = "Ils jouent comme des radiants : A-D, arrêt net (parfois accroupis) pour te mettre une tête, et certains te rushent.",
             Apply = s => { s.Mode = TargetMode.Combat; s.BotsMove = true; },
         });
 
