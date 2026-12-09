@@ -462,7 +462,7 @@ void fragment() {
         Clear.SetActive(combat);
         if (combat)
         {
-            _player.SpawnPoint = TargetManager.DefaultSpawn;
+            _player.SpawnPoint = ClearMode.PlayerSpawn;
             _player.Respawn();
         }
         Clear.Reset();

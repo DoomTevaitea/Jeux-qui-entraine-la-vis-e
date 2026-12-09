@@ -55,24 +55,7 @@ public partial class ClearMode : Node3D
     // Les bots se tournent toujours vers le joueur ; Look sert seulement à l'axe de leurs décalages.
     static Spot S(float x, float z, float y = 0) => new(new Vector3(x, y, z), new Vector3(x, 0, z + 5));
 
-    static readonly Spot[] Spots =
-    {
-        // Angles proches en entrant sur le site
-        S(-12.5f, -7.5f),   // coin à gauche de l'entrée
-        S(1f, -10.3f),      // derrière la caisse à droite de l'entrée
-        S(10.5f, -7.5f),     // coin au fond à droite
-        // Milieu du site
-        S(0f, -18.2f), S(-2.4f, -16f),  // derrière la double caisse
-        S(5f, -14f),         // derrière le muret
-        S(-6f, -19.4f),     // derrière le pilier
-        S(4f, -20.3f),       // derrière la petite caisse
-        // Fond du site
-        S(-12.5f, -24.5f), S(-10f, -22.6f),
-        // Passerelle (en hauteur)
-        S(-4f, -24.5f, PlatY), S(4f, -24.5f, PlatY), S(10f, -24.5f, PlatY),
-        // Petite salle (à gauche du site)
-        S(-18.5f, -21f), S(-18.5f, -17f),
-    };
+    // Les cachettes (Spots) et la map sont dans CombatMap.cs, généré depuis le plan.
 
     public override void _Ready()
     {
@@ -172,9 +155,8 @@ public partial class ClearMode : Node3D
     }
 
     /// <summary>
-    /// Map originale façon site de plant : spawn, couloir coudé (pas de ligne droite vers le site),
-    /// une seule entrée qui débouche dans un coin, un site compact avec plein d'angles,
-    /// une passerelle au fond et une petite salle collée au site.
+    /// Map construite depuis le plan dessiné (maps/taupe.png, site de gauche) :
+    /// murs, caisses et sol du site viennent de CombatMap.cs (tools/gen_map.py).
     /// </summary>
     void BuildMap()
     {
@@ -182,51 +164,24 @@ public partial class ClearMode : Node3D
         AddChild(_mapRoot);
         Blocks.Clear();
 
-        // ----- Spawn (x -6..6, z 4..15) : sortie nord masquée par un muret.
-        WallZ(4, Main.RoomMax.Z, -6);
-        WallZ(4, Main.RoomMax.Z, 6);
-        WallX(-6, -2, 4);
-        WallX(2, 6, 4);
-        WallX(-3, 3, 7);
+        for (int i = 0; i < MapWalls.Length; i += 4)
+            Block(new Vector3(MapWalls[i], 0, MapWalls[i + 1]), new Vector3(MapWalls[i + 2], Wh, MapWalls[i + 3]), _wallMat);
 
-        // ----- Couloir coudé court : nord (x -2..2, z -2..4) puis ouest (x -8..-2, z -2..2).
-        WallZ(2, 4, -2);
-        WallZ(-2, 4, 2);
-        WallX(-8, -2, 2);
-        WallZ(-2, 2, -8);
-        WallX(-4, 2, -2);
+        for (int i = 0; i < MapBoxes.Length; i += 5)
+            Block(new Vector3(MapBoxes[i], 0, MapBoxes[i + 1]), new Vector3(MapBoxes[i + 2], MapBoxes[i + 4], MapBoxes[i + 3]), _boxMat);
 
-        // ----- Entrée du site (x -8..-4, z -6..-2), elle débouche dans le coin sud-ouest.
-        WallZ(-6, -2, -8);
-        WallZ(-6, -2, -4);
-
-        // ----- Site (x -14..12, z -26..-6).
-        WallX(-14, -8, -6);
-        WallX(-4, 12, -6);
-        WallX(-14, 12, -26);
-        WallZ(-26, -6, 12);
-        LineZ(-14, -26, -6, (-21f, -17f));           // porte vers la petite salle
-
-        // ----- Petite salle (x -20..-14, z -22..-16), accessible seulement depuis le site.
-        WallX(-20, -14, -22);
-        WallX(-20, -14, -16);
-        WallZ(-22, -16, -20);
-
-        // ----- Passerelle au fond (x -6..12, z -26..-21) avec rebord et rampe à droite.
-        Block(new Vector3(-6, 0, -26), new Vector3(12, PlatY, -21), _platMat);
-        Block(new Vector3(-6, PlatY, -21.3f), new Vector3(8, PlatY + 1f, -21), _wallMat);
-        BuildRamp(new Vector3(10, 0, -14), new Vector3(10, PlatY + 0.1f, -21), 4f);
-
-        // ----- Couverts du site.
-        Box(0, -16, 2.2f, 2f);                        // double caisse
-        Box(-0.3f, -16.3f, 1.2f, 1f, 2f);
-        Box(0, -9, 1.2f, 1.2f);                       // caisse juste à droite de l'entrée
-        Box(8, -9, 1.4f, 1.4f);
-        Box(-10, -21, 1.4f, 1.4f);
-        Box(4, -19, 1.2f, 1.2f);
-        Block(new Vector3(3, 0, -13.3f), new Vector3(7, 1.1f, -12.7f), _wallMat);               // muret
-        Block(new Vector3(-6.6f, 0, -18.6f), new Vector3(-5.4f, Wh, -17.4f), _wallMat);          // pilier
-        Box(-18.5f, -19, 1.2f, 1.2f);                 // caisse dans la petite salle
+        // Sol du site : simple peinture au sol, sans collision.
+        for (int i = 0; i < MapSite.Length; i += 4)
+        {
+            float x0 = MapSite[i], z0 = MapSite[i + 1], x1 = MapSite[i + 2], z1 = MapSite[i + 3];
+            _mapRoot.AddChild(new MeshInstance3D
+            {
+                Mesh = new PlaneMesh { Size = new Vector2(x1 - x0, z1 - z0) },
+                MaterialOverride = _plantMat,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = new Vector3((x0 + x1) / 2f, 0.01f, (z0 + z1) / 2f),
+            });
+        }
     }
 
     void BuildRamp(Vector3 low, Vector3 high, float width)
@@ -260,6 +215,7 @@ public partial class ClearMode : Node3D
             Blocks.Add((new Vector3(low.X - hw, 0, z0), new Vector3(low.X + hw, top, z1)));
         }
     }
+
 
 
 

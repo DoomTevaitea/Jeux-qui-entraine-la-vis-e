@@ -74,10 +74,11 @@ Munitions illimitées dans tous les modes : pas de rechargement.
 
 ## Combat (10 bots)
 
-Map originale façon site de plant : depuis le spawn (protégé par un muret), un couloir coudé mène à une seule
-entrée qui débouche dans un coin du site. Le site est compact et plein d'angles : coin à gauche de l'entrée,
-caisse juste à droite, double caisse, muret, pilier, fond du site, passerelle en hauteur avec rampe, et une petite
-salle collée au site. Les bots sont toujours tournés vers toi.
+Map tirée du plan dessiné `maps/taupe.png` (site de gauche) : tu pars du couloir d'attaque, tu traverses
+la salle d'attaque puis le passage vers le site. Les murs, caisses et le sol du site sont générés à partir
+des pixels du plan par `tools/gen_map.py` (noir = mur, trait blanc = mur fin, petit carré blanc = caisse,
+olive = site). Pour modifier la map : retoucher l'image puis lancer `python tools/gen_map.py`.
+Les bots sont toujours tournés vers toi.
 
 - 10 bots placés au hasard parmi 23 cachettes (coins, derrière les box, sur la plateforme, sous la dalle).
 - Ils te voient (ligne de vue + champ de vision), réagissent après un délai, puis ripostent.
