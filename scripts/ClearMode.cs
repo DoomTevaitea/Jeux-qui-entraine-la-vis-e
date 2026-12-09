@@ -404,7 +404,7 @@ public partial class ClearMode : Node3D
             else
             {
                 b.Stopped = true;
-                b.WantCrouch = _rng.Randf() < CrouchChance;
+                b.WantCrouch = Settings.I.BotsCrouch && _rng.Randf() < CrouchChance;
                 b.NextStrafe = t + _rng.RandfRange(0.12f, 0.28f);
                 // Arrêt = tir tout de suite (s'il a déjà réagi).
                 if (sees) b.NextShot = Mathf.Min(b.NextShot, t + 0.03);

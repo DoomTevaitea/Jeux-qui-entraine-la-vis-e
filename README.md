@@ -102,7 +102,8 @@ Les bots sont toujours tournés vers toi.
   - au repos, ils se décalent de leur angle en marchant ou en courant ;
   - quand tu les regardes vraiment en face, ils font des A-D en courant, avec des arrêts nets
     (parfois accroupis). À l'arrêt ils sont très précis et visent la tête ; en courant ils arrosent
-    (peu précis, jamais la tête) ;
+    (peu précis, jamais la tête) ; l'interrupteur « Bots accroupis » de la page Combat (ou Échap → Bots)
+    retire l'accroupi ;
   - quand tu t'approches d'un bot caché (moins de 10 m), il a 35 % de chances de te rusher :
     il avance vers toi en se décalant en travers de ton viseur, puis fait des A-D une fois à 3 m.
 - Victoire quand les 20 sont morts (bonus de score si tu vas vite), défaite si tu meurs.

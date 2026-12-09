@@ -261,6 +261,9 @@ public class Settings
     [Setting("Bots", "Les bots bougent")]
     public bool BotsMove = false;
 
+    [Setting("Bots", "Les bots mobiles peuvent s'accroupir")]
+    public bool BotsCrouch = true;
+
     [Setting("Bots", "Temps de réaction (s)", 0.1, 1.5, 0.05)]
     public float BotReaction = 0.35f;
 

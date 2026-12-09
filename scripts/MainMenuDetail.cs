@@ -60,6 +60,23 @@ public partial class MainMenu
             grid.AddChild(Label(value, 16, HorizontalAlignment.Right));
         }
         left.AddChild(grid);
+        if (combat)
+        {
+            // Option du combat : les bots mobiles peuvent s'accroupir ou non.
+            var crouch = new CheckButton
+            {
+                Text = "Bots accroupis",
+                ButtonPressed = Settings.I.BotsCrouch,
+                FocusMode = Control.FocusModeEnum.None,
+            };
+            crouch.AddThemeFontSizeOverride("font_size", 16);
+            crouch.Toggled += on =>
+            {
+                Settings.I.BotsCrouch = on;
+                Settings.Save();
+            };
+            left.AddChild(crouch);
+        }
         if (timed && !combat)
         {
             left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
