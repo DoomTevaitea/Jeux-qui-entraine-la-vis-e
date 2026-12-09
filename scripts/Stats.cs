@@ -48,6 +48,8 @@ public static class Session
         int previous = GetBest(key);
         NewRecord = Score > previous && Score > 0;
         Best = System.Math.Max(previous, Score);
+        if (Scenarios.Current == null || !Scenarios.Current.Untimed)
+            History.Add(key, Score, Stats.Accuracy, Stats.Kills);
         if (NewRecord)
         {
             var cfg = new Godot.ConfigFile();
@@ -105,5 +107,6 @@ public static class Stats
         HasLastShot = false;
         LastHitT = -10;
         Streak = 0;
+        ShotLog.Reset();
     }
 }

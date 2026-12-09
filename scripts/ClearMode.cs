@@ -7,7 +7,9 @@ public enum ClearResult { InProgress, Win, Dead }
 
 /// <summary>
 /// Mode Combat : une map originale (site de plant, couloir, cour, plateforme surélevée avec passage dessous)
-/// et 10 bots cachés dans des coins tirés au hasard. Les bots te voient, réagissent et ripostent.
+/// et 20 bots cachés dans des coins tirés au hasard. Les bots te voient, réagissent et ripostent.
+/// En mode "Bots mobiles" : face à face ils font des allers-retours en tirant, et certains
+/// te foncent dessus quand tu approches, en se décalant en travers de ton viseur.
 /// </summary>
 public partial class ClearMode : Node3D
 {
@@ -15,7 +17,7 @@ public partial class ClearMode : Node3D
     public Main World;
     public Weapon Weapon;
 
-    public const int BotCount = 10;
+    public const int BotCount = 20;
     const float Wh = 5f;                 // hauteur des murs
     const float PlatY = 2.6f;            // hauteur de la plateforme
     const float SlabY0 = 2.4f;           // dessous de la dalle (passage)
@@ -25,6 +27,15 @@ public partial class ClearMode : Node3D
     const float HeadRadius = 0.13f, HeadY = 1.62f;
     const int BodyShotsToKill = 4;
 
+    // Bots mobiles.
+    const float FaceCos = 0.94f;         // le joueur regarde le bot à moins de ~20° : vrai face à face
+    const float RushRange = 10f;         // distance où un bot caché peut décider de rusher
+    const float RushChance = 0.35f;
+    const float RushStop = 3f;           // à cette distance il arrête d'avancer et ne fait que se décaler
+    const float BotRadius = 0.35f;
+
+    public enum BotMove { Hold, Strafe, Rush }
+
     public class Bot
     {
         public Node3D Node;
@@ -33,6 +44,10 @@ public partial class ClearMode : Node3D
         public float Yaw, MinOff, MaxOff, Off, Vel;
         public int Hp = BodyShotsToKill;
         public bool Aware;
+        public BotMove Move;
+        public bool RushRolled;          // a déjà tiré au sort s'il rushe
+        public float StrafeDir = 1f;
+        public double NextStrafe, LostAt = -1;
         public double SeenAt = -1, NextShot, NextTurn, FlashUntil;
     }
 
@@ -43,6 +58,7 @@ public partial class ClearMode : Node3D
     public readonly List<(Vector3 Min, Vector3 Max)> Blocks = new();
     public readonly List<Bot> Bots = new();
     public int Alive => Bots.Count;
+    public int Total { get; private set; }
     public bool LastHitHead { get; private set; }
 
     Node3D _mapRoot;
@@ -229,15 +245,22 @@ public partial class ClearMode : Node3D
         Bots.Clear();
     }
 
-    /// <summary>Nouvelle manche : 10 bots dans 10 cachettes différentes, tirées au hasard.</summary>
+    /// <summary>Nouvelle manche : 20 bots dans 20 cachettes différentes, tirées au hasard.</summary>
     public void Reset()
     {
         ClearBots();
         Result = ClearResult.InProgress;
         if (!Active) return;
 
+        // On écarte les cachettes qui voient l'apparition du joueur.
+        Vector3 spawnEye = PlayerSpawn + Vector3.Up * 1.6f;
         var order = new List<int>();
-        for (int i = 0; i < Spots.Length; i++) order.Add(i);
+        for (int i = 0; i < Spots.Length; i++)
+        {
+            Vector3 e = Spots[i].Pos + Vector3.Up * HeadY;
+            Vector3 d = spawnEye - e;
+            if (World.RaycastWorld(e, d.Normalized(), out _) < d.Length() - 0.3f) order.Add(i);
+        }
         for (int i = order.Count - 1; i > 0; i--)
         {
             int j = _rng.RandiRange(0, i);
@@ -246,19 +269,16 @@ public partial class ClearMode : Node3D
 
         for (int k = 0; k < BotCount && k < order.Count; k++)
             SpawnBot(Spots[order[k]]);
+        Total = Bots.Count;
     }
 
     void SpawnBot(Spot sp)
     {
-        var b = new Bot { Pos = sp.Pos, Home = sp.Pos };
+        var b = new Bot { Pos = sp.Pos };
         Vector3 look = sp.Look - sp.Pos;
         b.Yaw = Mathf.Atan2(-look.X, -look.Z);
         b.Side = new Vector3(Mathf.Cos(b.Yaw), 0, -Mathf.Sin(b.Yaw));
-
-        // Place libre de chaque côté pour les bots mobiles.
-        Vector3 waist = sp.Pos + Vector3.Up * 1f;
-        b.MaxOff = Mathf.Clamp(World.RaycastWorld(waist, b.Side, out _) - 0.5f, 0f, 2.5f);
-        b.MinOff = -Mathf.Clamp(World.RaycastWorld(waist, -b.Side, out _) - 0.5f, 0f, 2.5f);
+        SetHome(b);
 
         b.Node = new Node3D { Position = sp.Pos, Rotation = new Vector3(0, b.Yaw, 0) };
         b.Node.AddChild(new MeshInstance3D { Mesh = _bodyMesh, MaterialOverride = _botMat, Position = new Vector3(0, (BodyY0 + BodyY1) / 2f, 0) });
@@ -280,6 +300,98 @@ public partial class ClearMode : Node3D
         b.Node.AddChild(b.Flash);
         AddChild(b.Node);
         Bots.Add(b);
+    }
+
+    /// <summary>Nouveau point d'attache : place libre de chaque côté pour les petits décalages.</summary>
+    void SetHome(Bot b)
+    {
+        b.Home = b.Pos;
+        b.Off = 0;
+        Vector3 waist = b.Pos + Vector3.Up * 1f;
+        b.MaxOff = Mathf.Clamp(World.RaycastWorld(waist, b.Side, out _) - 0.5f, 0f, 2.5f);
+        b.MinOff = -Mathf.Clamp(World.RaycastWorld(waist, -b.Side, out _) - 0.5f, 0f, 2.5f);
+    }
+
+    /// <summary>Le bot peut-il se tenir là (pas dans un mur ou une caisse) ?</summary>
+    bool Free(Vector3 p)
+    {
+        foreach (var (mn, mx) in Blocks)
+        {
+            if (mn.Y > 1.2f) continue;   // au-dessus de la tête
+            float cx = Mathf.Clamp(p.X, mn.X, mx.X), cz = Mathf.Clamp(p.Z, mn.Z, mx.Z);
+            float dx = p.X - cx, dz = p.Z - cz;
+            if (dx * dx + dz * dz < BotRadius * BotRadius) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Déplace le bot en glissant le long des murs. Renvoie false si complètement bloqué.</summary>
+    bool TryMove(Bot b, Vector3 step)
+    {
+        if (Free(b.Pos + step)) { b.Pos += step; return true; }
+        var sx = new Vector3(step.X, 0, 0);
+        var sz = new Vector3(0, 0, step.Z);
+        if (Mathf.Abs(step.X) >= Mathf.Abs(step.Z))
+        {
+            if (Free(b.Pos + sx)) { b.Pos += sx; return true; }
+            if (Free(b.Pos + sz)) { b.Pos += sz; return true; }
+        }
+        else
+        {
+            if (Free(b.Pos + sz)) { b.Pos += sz; return true; }
+            if (Free(b.Pos + sx)) { b.Pos += sx; return true; }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Bots mobiles : face à face ils font des A-D en courant, et en rush ils avancent vers toi
+    /// en se décalant en travers de ton viseur (perpendiculaire à là où tu regardes).
+    /// </summary>
+    void MoveBot(Bot b, bool sees, bool los, float flatDist, Vector3 toMe, Vector3 eye, double t, float dt)
+    {
+        var s = Settings.I;
+        Vector3 look = Player.DirFromAngles(Player.Yaw, Player.Pitch);
+        Vector3 right = new Vector3(-look.Z, 0, look.X).Normalized();
+        if (right == Vector3.Zero) right = Vector3.Right;
+
+        // Le joueur le regarde vraiment en face ?
+        Vector3 toBot = (b.Pos + Vector3.Up * HeadY - eye).Normalized();
+        bool faced = sees && look.Dot(toBot) > FaceCos;
+
+        // Un bot caché tire une fois au sort quand tu t'approches : rush ou pas.
+        if (!b.RushRolled && !los && flatDist < RushRange)
+        {
+            b.RushRolled = true;
+            if (_rng.Randf() < RushChance) { b.Move = BotMove.Rush; b.Aware = true; }
+        }
+        if (b.Move == BotMove.Hold && faced) b.Move = BotMove.Strafe;
+        if (b.Move == BotMove.Rush && flatDist < RushStop) b.Move = BotMove.Strafe;
+
+        // Perdu de vue depuis 1,5 s : il se pose là où il est.
+        if (b.Move == BotMove.Strafe)
+        {
+            if (sees) b.LostAt = -1;
+            else if (b.LostAt < 0) b.LostAt = t;
+            else if (t - b.LostAt > 1.5) { b.Move = BotMove.Hold; SetHome(b); return; }
+        }
+        if (b.Move == BotMove.Hold) return;
+
+        // A-D : il change de sens régulièrement, au hasard, et dès qu'il touche un mur.
+        if (t >= b.NextStrafe)
+        {
+            if (_rng.Randf() < 0.8f || b.NextStrafe == 0) b.StrafeDir = -b.StrafeDir;
+            b.NextStrafe = t + _rng.RandfRange(0.25f, 0.65f);
+        }
+        Vector3 lateral = right * b.StrafeDir;
+        Vector3 vel = b.Move == BotMove.Rush
+            ? toMe * (s.RunSpeed * 0.6f) + lateral * (s.RunSpeed * 0.8f)
+            : lateral * s.RunSpeed;
+        if (!TryMove(b, vel * dt))
+        {
+            b.StrafeDir = -b.StrafeDir;
+            b.NextStrafe = t + _rng.RandfRange(0.25f, 0.65f);
+        }
     }
 
     public override void _Process(double delta)
@@ -324,8 +436,15 @@ public partial class ClearMode : Node3D
                 if (b.Aware && !los) b.NextShot = t + s.BotReaction; // repeek : il doit re-réagir
             }
 
-            // Bots mobiles : petits allers-retours sur le côté quand ils ne tirent pas.
-            if (s.BotsMove && !sees && live)
+            if (s.BotsMove && live)
+            {
+                Vector3 flat = new(eye.X - b.Pos.X, 0, eye.Z - b.Pos.Z);
+                float flatDist = flat.Length();
+                MoveBot(b, sees, los, flatDist, flat / Mathf.Max(flatDist, 0.001f), eye, t, dt);
+            }
+
+            // Bots mobiles au repos : petits allers-retours sur le côté quand ils ne tirent pas.
+            if (s.BotsMove && !sees && live && b.Move == BotMove.Hold)
             {
                 if (t >= b.NextTurn)
                 {
@@ -356,6 +475,7 @@ public partial class ClearMode : Node3D
         float p = s.BotAccuracy;
         if (Player.HorizontalSpeed > s.AccurateSpeed) p *= 0.6f;
         if (!Player.Grounded) p *= 0.6f;
+        if (b.Move != BotMove.Hold) p *= 0.85f;   // il tire en courant
         p *= Mathf.Clamp(1.15f - dist / 45f, 0.4f, 1f);
 
         Vector3 muzzle = b.Node.ToGlobal(new Vector3(0.18f, 1.35f, -0.45f));

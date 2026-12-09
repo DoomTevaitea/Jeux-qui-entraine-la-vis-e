@@ -70,9 +70,13 @@ Au lancement, le menu propose 3 grands modes et leurs sous-modes (record affich�
 La durée (30 / 60 / 90 / 120 s) se choisit en haut du menu. On revient au menu avec Échap → « Menu principal »
 ou depuis l'écran de fin. Les sous-modes se règlent dans `scripts/Scenarios.cs`.
 
+Un clic sur un sous-mode ouvre sa page : ses paramètres (taille et nombre de boules, distance, durée…),
+le record, le nombre de parties, la moyenne des 10 dernières, la courbe de progression (chaque partie,
+moyenne sur 5 parties, ligne du record) et la liste des dernières parties. Entrée = jouer, Échap = retour.
+
 Munitions illimitées dans tous les modes : pas de rechargement.
 
-## Combat (10 bots)
+## Combat (20 bots)
 
 Map tirée du plan dessiné `maps/taupe.png` (site de gauche) : tu pars du couloir d'attaque, tu traverses
 la salle d'attaque puis le passage vers le site. Les murs, caisses et le sol du site sont générés à partir
@@ -80,12 +84,16 @@ des pixels du plan par `tools/gen_map.py` (noir = mur, trait blanc = mur fin, pe
 olive = site). Pour modifier la map : retoucher l'image puis lancer `python tools/gen_map.py`.
 Les bots sont toujours tournés vers toi.
 
-- 10 bots placés au hasard parmi 23 cachettes (coins, derrière les box, sur la plateforme, sous la dalle).
+- 20 bots placés au hasard parmi 30 cachettes (coins, derrière les caisses), jamais en vue de ton apparition.
 - Ils te voient (ligne de vue + champ de vision), réagissent après un délai, puis ripostent.
   Tu as 100 PV : 40 par balle au corps, 160 à la tête.
 - Les bots meurent en 1 balle dans la tête ou 4 dans le corps.
-- **Bots immobiles** ou **Bots mobiles** (ils se décalent de leur angle en marchant ou en courant).
-- Victoire quand les 10 sont morts (bonus de score si tu vas vite), défaite si tu meurs.
+- **Bots immobiles** ou **Bots mobiles**. En mobile :
+  - au repos, ils se décalent de leur angle en marchant ou en courant ;
+  - quand tu les regardes vraiment en face, ils font des A-D en courant et en tirant ;
+  - quand tu t'approches d'un bot caché (moins de 10 m), il a 35 % de chances de te rusher :
+    il avance vers toi en se décalant en travers de ton viseur, puis fait des A-D une fois à 3 m.
+- Victoire quand les 20 sont morts (bonus de score si tu vas vite), défaite si tu meurs.
 - Réglages dans Échap → Bots : temps de réaction, précision, chance de headshot, cadence.
 
 ## Parties chronométrées
@@ -95,11 +103,15 @@ Chaque mode se joue en partie chronométrée (60 s par défaut, réglable dans C
 1. Compte à rebours 3-2-1 (musique `chargement`), pas de tir ni de boules pendant ce temps.
 2. Partie : le temps restant et le score s'affichent en haut.
 3. Écran de fin : score, record du mode, précision, boules/min, temps moyen par boule.
+   À droite, la carte de tes tirs : la boule au centre et chaque impact avec une traîne qui montre d'où venait
+   ton viseur. Orange = trop loin (tu as dépassé), bleu = trop près (pas assez), avec le pourcentage des deux.
+   « Aligner les flicks » tourne tous les tirs comme s'ils venaient de la gauche.
    Musique `stats1`, ou `stats2` si tu bats ton record.
    Entrée = rejouer, Échap = réglages, F1 à F5 = autre mode.
 
 Score = boules détruites × 100 × (0,5 + 0,5 × précision). Les records sont gardés par mode et par durée
-(`%APPDATA%\Godot\app_userdata\Aim Trainer\records.cfg`).
+(`%APPDATA%\Godot\app_userdata\Aim Trainer\records.cfg`). Chaque partie terminée est aussi gardée
+dans `history.cfg` (300 dernières par mode) pour la courbe de progression.
 
 ## Musique
 

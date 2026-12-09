@@ -158,6 +158,7 @@ public partial class Weapon : Node3D
         if (s.AmmoInfinite) { _ammo[Def.Type] = Def.MagSize; _reloading = false; }
 
         UpdateReload(t);
+        ShotLog.RecordAim(t, Player.DirFromAngles(Player.Yaw, Player.Pitch));
 
         bool equipped = EquipProgress >= 1f;
 
@@ -303,6 +304,9 @@ public partial class Weapon : Node3D
             ? _model.MuzzleGlobal
             : origin + Player.DirFromAngles(Player.Yaw, Player.Pitch - 6f) * 0.4f;
 
+        Vector3 firstDir = Vector3.Zero;
+        TargetManager.Target firstTarget = null;
+        bool firstHit = false;
         for (int i = 0; i < pellets; i++)
         {
             Vector2 rnd = RandomInDisk() * spread;
@@ -312,6 +316,14 @@ public partial class Weapon : Node3D
             float worldT = World.RaycastWorld(origin, dir, out Vector3 normal);
             var target = Targets.Raycast(origin, dir, out float targetT);
             var bot = World.Clear.Raycast(origin, dir, out float botT);
+            if (i == 0)
+            {
+                // Boule visée par ce tir (touchée, sinon la plus proche) pour la carte des tirs.
+                firstDir = dir;
+                firstHit = target != null && targetT < worldT && !target.Human
+                    && (bot == null || botT >= targetT);
+                firstTarget = firstHit ? target : Targets.Closest(origin, dir);
+            }
 
             if (bot != null && botT < worldT && (target == null || botT < targetT))
             {
@@ -336,6 +348,8 @@ public partial class Weapon : Node3D
         }
 
         Stats.Shots++;
+        if (firstTarget != null && s.Mode != TargetMode.Combat)
+            ShotLog.Add(origin, firstDir, firstTarget.Pos, s.TargetRadius, firstHit, t, _lastShot);
         float speed = Player.HorizontalSpeed;
         Stats.LastShotSpeed = speed;
         Stats.LastShotAccurate = speed <= s.AccurateSpeed && Player.Grounded;

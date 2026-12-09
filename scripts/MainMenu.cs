@@ -1,10 +1,14 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace AimTrainer;
 
-/// <summary>Menu principal : 3 grands modes (Flick, Click, Tracking) et leurs sous-modes.</summary>
+/// <summary>
+/// Menu principal : les grands modes et leurs sous-modes.
+/// Un clic sur un sous-mode ouvre sa page : paramètres, anciens scores, courbe de progression et bouton Jouer.
+/// </summary>
 public partial class MainMenu : CanvasLayer
 {
     public event Action<ScenarioDef> ScenarioChosen;
@@ -16,6 +20,29 @@ public partial class MainMenu : CanvasLayer
     Control _root;
     VBoxContainer _columns;
     HBoxContainer _durationRow;
+    ScenarioDef _detail;   // sous-mode dont la page est ouverte (null = liste des modes)
+
+    public bool InDetail => _detail != null;
+
+    /// <summary>Retour de la page d'un mode à la liste.</summary>
+    public void Back()
+    {
+        _detail = null;
+        Refresh();
+    }
+
+    /// <summary>Ouvre la page d'un sous-mode.</summary>
+    public void Open(ScenarioDef sc)
+    {
+        _detail = sc;
+        Refresh();
+    }
+
+    /// <summary>Lance le mode dont la page est ouverte.</summary>
+    public void PlayDetail()
+    {
+        if (_detail != null) ScenarioChosen?.Invoke(_detail);
+    }
 
     public override void _Ready()
     {
@@ -48,6 +75,12 @@ public partial class MainMenu : CanvasLayer
         page.AddThemeConstantOverride("separation", 18);
         center.AddChild(page);
 
+        if (_detail != null)
+        {
+            BuildDetail(page, _detail);
+            return;
+        }
+
         var title = Label("AIM TRAINER", 52, HorizontalAlignment.Center);
         title.AddThemeColorOverride("font_color", new Color(0.92f, 0.94f, 0.97f));
         page.AddChild(title);
@@ -55,7 +88,28 @@ public partial class MainMenu : CanvasLayer
         sub.Modulate = new Color(1, 1, 1, 0.55f);
         page.AddChild(sub);
 
-        // Durée d'une partie.
+        page.AddChild(BuildDurationRow());
+
+        var cols = new HBoxContainer();
+        cols.AddThemeConstantOverride("separation", 22);
+        page.AddChild(cols);
+        foreach (ScenarioGroup g in Enum.GetValues<ScenarioGroup>())
+            cols.AddChild(BuildColumn(g));
+
+        // Bas de page.
+        var bottom = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        bottom.AddThemeConstantOverride("separation", 12);
+        page.AddChild(bottom);
+        AddButton(bottom, "Réglages (Échap)", () => SettingsRequested?.Invoke());
+        AddButton(bottom, "Quitter", () => QuitRequested?.Invoke());
+
+        var hint = Label("En partie : Échap = réglages / menu principal   •   B = armes   •   Retour arrière = relancer", 13, HorizontalAlignment.Center);
+        hint.Modulate = new Color(1, 1, 1, 0.4f);
+        page.AddChild(hint);
+    }
+
+    HBoxContainer BuildDurationRow()
+    {
         _durationRow = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         _durationRow.AddThemeConstantOverride("separation", 8);
         _durationRow.AddChild(Label("Durée :", 17, HorizontalAlignment.Left));
@@ -79,25 +133,8 @@ public partial class MainMenu : CanvasLayer
             };
             _durationRow.AddChild(b);
         }
-        page.AddChild(_durationRow);
 
-        // Les 3 colonnes.
-        var cols = new HBoxContainer();
-        cols.AddThemeConstantOverride("separation", 22);
-        page.AddChild(cols);
-        foreach (ScenarioGroup g in Enum.GetValues<ScenarioGroup>())
-            cols.AddChild(BuildColumn(g));
-
-        // Bas de page.
-        var bottom = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        bottom.AddThemeConstantOverride("separation", 12);
-        page.AddChild(bottom);
-        AddButton(bottom, "Réglages (Échap)", () => SettingsRequested?.Invoke());
-        AddButton(bottom, "Quitter", () => QuitRequested?.Invoke());
-
-        var hint = Label("En partie : Échap = réglages / menu principal   •   B = armes   •   Retour arrière = relancer", 13, HorizontalAlignment.Center);
-        hint.Modulate = new Color(1, 1, 1, 0.4f);
-        page.AddChild(hint);
+        return _durationRow;
     }
 
     Control BuildColumn(ScenarioGroup g)
@@ -143,7 +180,7 @@ public partial class MainMenu : CanvasLayer
         btn.AddThemeStyleboxOverride("normal", CardStyle(new Color(0.09f, 0.1f, 0.12f), new Color(1, 1, 1, 0.08f)));
         btn.AddThemeStyleboxOverride("hover", CardStyle(new Color(0.12f, 0.13f, 0.16f), accent));
         btn.AddThemeStyleboxOverride("pressed", CardStyle(new Color(accent, 0.25f), accent));
-        btn.Pressed += () => ScenarioChosen?.Invoke(sc);
+        btn.Pressed += () => Open(sc);
 
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);

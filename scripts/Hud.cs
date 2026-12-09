@@ -210,7 +210,7 @@ public partial class Hud : CanvasLayer
                 _countdown.Text = Mathf.CeilToInt((float)Session.CountdownLeft).ToString();
                 break;
             case RunState.Running when combat:
-                _timer.Text = $"{mode}   •   Bots restants : {Weapon.World.Clear.Alive} / {ClearMode.BotCount}   •   {Stats.ActiveTime:0.0} s";
+                _timer.Text = $"{mode}   •   Bots restants : {Weapon.World.Clear.Alive} / {Weapon.World.Clear.Total}   •   {Stats.ActiveTime:0.0} s";
                 _countdown.Text = Stats.ActiveTime < 0.6 ? "GO" : "";
                 break;
             case RunState.Running:

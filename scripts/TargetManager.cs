@@ -572,6 +572,20 @@ public partial class TargetManager : Node3D
             Remove(i);
     }
 
+    /// <summary>Boule (pas silhouette) la plus proche de la direction du tir, en angle.</summary>
+    public Target Closest(Vector3 o, Vector3 d)
+    {
+        Target best = null;
+        float bestDot = -2f;
+        foreach (var tg in _list)
+        {
+            if (tg.Human) continue;
+            float dot = (tg.Pos - o).Normalized().Dot(d);
+            if (dot > bestDot) { bestDot = dot; best = tg; }
+        }
+        return best;
+    }
+
     /// <summary>Intersection rayon / sphère, renvoie la boule la plus proche touchée.</summary>
     public Target Raycast(Vector3 o, Vector3 d, out float tHit)
     {

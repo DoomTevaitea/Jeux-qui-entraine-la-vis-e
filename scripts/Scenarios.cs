@@ -43,13 +43,13 @@ public static class Scenarios
         list.Add(new ScenarioDef
         {
             Id = ScenarioId.CombatFixe, Group = ScenarioGroup.Combat, Name = "Bots immobiles",
-            Description = "10 bots cachés dans les coins, ils ripostent. Vérifie chaque angle.",
+            Description = "20 bots cachés dans les coins, ils ripostent. Vérifie chaque angle.",
             Apply = s => { s.Mode = TargetMode.Combat; s.BotsMove = false; },
         });
         list.Add(new ScenarioDef
         {
             Id = ScenarioId.CombatMobile, Group = ScenarioGroup.Combat, Name = "Bots mobiles",
-            Description = "Pareil, mais ils se décalent de leur angle en marchant ou en courant.",
+            Description = "Face à face ils font des A-D en tirant, et certains te rushent en se décalant en travers de ton viseur.",
             Apply = s => { s.Mode = TargetMode.Combat; s.BotsMove = true; },
         });
 
@@ -196,7 +196,7 @@ public static class Scenarios
         ScenarioGroup.Flick => "Aller vite et juste d'une cible à l'autre",
         ScenarioGroup.Click => "Tirs uniques, précis et au bon moment",
         ScenarioGroup.Tracking => "Garder le viseur sur une cible qui bouge",
-        ScenarioGroup.Combat => "Nettoie le site : 10 bots qui tirent",
+        ScenarioGroup.Combat => "Nettoie le site : 20 bots qui tirent",
         _ => "Sans chrono : des joueurs traversent une ouverture",
     };
 

@@ -176,7 +176,7 @@ for i in range(NX):
             cands.append((x, z, grid[i][j] == "site"))
 
 spots = []
-for want_site, count in ((True, 8), (False, 10)):
+for want_site, count in ((True, 12), (False, 18)):
     pool = [c for c in cands if c[2] == want_site]
     for _ in range(count):
         if not pool:

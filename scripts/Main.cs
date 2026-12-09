@@ -225,6 +225,12 @@ void fragment() {
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            // Page d'un mode dans le menu principal : Échap = retour, Entrée = jouer.
+            if (_main.Visible && _main.InDetail && !_menu.Visible)
+            {
+                if (k.Keycode == Key.Escape) { _main.Back(); GetViewport().SetInputAsHandled(); return; }
+                if (k.Keycode == Key.Enter || k.Keycode == Key.KpEnter) { _main.PlayDetail(); GetViewport().SetInputAsHandled(); return; }
+            }
             if (k.Keycode == Key.Escape)
             {
                 if (_buy.Visible) CloseBuy();
@@ -396,7 +402,7 @@ void fragment() {
     void ShowEndScreen()
     {
         if (Settings.I.Mode == TargetMode.Combat)
-            _end.Show(_weapon.Def.Name, Clear.Result, Clear.Alive);
+            _end.Show(_weapon.Def.Name, Clear.Result, Clear.Alive, Clear.Total);
         else
             _end.Show(_weapon.Def.Name);
         _end.Visible = true;
