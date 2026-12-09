@@ -24,7 +24,7 @@ public sealed class SettingAttribute : Attribute
     }
 }
 
-public enum TargetMode { Flick, Multi, Mobile, MurDeSpray, MurTete, Micro, Passage, Combat }
+public enum TargetMode { Flick, Multi, Mobile, MurDeSpray, MurTete, Micro, Passage, Combat, Grille }
 
 public static class TargetModes
 {
@@ -38,6 +38,7 @@ public static class TargetModes
         TargetMode.Micro => "Micro-ajustements",
         TargetMode.Passage => "Situations",
         TargetMode.Combat => "Combat (10 bots)",
+        TargetMode.Grille => "Grille 3×3",
         _ => m.ToString(),
     };
 }

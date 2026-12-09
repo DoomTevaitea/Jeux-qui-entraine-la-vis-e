@@ -62,7 +62,7 @@ Au lancement, le menu propose 3 grands modes et leurs sous-modes (record affich�
 
 | Mode | Sous-modes |
 |---|---|
-| **Flick** | Précision (petites boules, loin), Vitesse (3 boules proches, grand angle) |
+| **Flick** | Précision (petites boules, loin), Vitesse (3 boules proches, grand angle), Grille (9 emplacements fixes en 3×3, toujours 3 boules allumées) |
 | **Click** | Ligne de tête (mur, immobile), Micro-ajustements (boules près du viseur), Réflexes (boules qui disparaissent en 0,9 s) |
 | **Situations** (sans chrono) | Aléatoire, Face, Angle gauche, Angle droit, En hauteur, Hauteur en biais, Longue distance, Proche : des silhouettes traversent une ouverture entre 2 murs, vitesse Marche / Course / Mélange, déplacement libre |
 | **Tracking** | Strafe (10 balles), Strafe rapide (15 balles), Multi-cibles (3 boules de 6 balles) |

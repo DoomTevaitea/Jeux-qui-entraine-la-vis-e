@@ -13,6 +13,7 @@ public enum ScenarioId
     TrackStrafe, TrackRapide, TrackMulti,
     Situation,
     CombatFixe, CombatMobile,
+    FlickGrille,
 }
 
 /// <summary>Un sous-mode : un nom, une description et les réglages de cibles qu'il applique.</summary>
@@ -87,6 +88,12 @@ public static class Scenarios
             Id = ScenarioId.FlickVitesse, Group = ScenarioGroup.Flick, Name = "Vitesse",
             Description = "Trois boules moyennes, proches et grand angle. Enchaîne le plus vite possible.",
             Apply = s => Reset(s, TargetMode.Multi, radius: 0.18f, count: 3, distMin: 7, distMax: 13, angle: 90, hMin: 0.8f, hMax: 2.6f),
+        },
+        new()
+        {
+            Id = ScenarioId.FlickGrille, Group = ScenarioGroup.Flick, Name = "Grille",
+            Description = "Grille de 9 emplacements fixes et serrés, toujours 3 boules allumées. Tues-en une, une autre s'allume.",
+            Apply = s => Reset(s, TargetMode.Grille, radius: 0.2f, count: 3, distMin: 8, distMax: 8, angle: 0, hMin: 1.6f, hMax: 1.6f),
         },
 
         // ---------------- CLICK ----------------

@@ -19,6 +19,7 @@ public partial class TargetManager : Node3D
         public double SpawnT;
         public double NextTurnT;
         public bool Human;   // silhouette de joueur (mode Passage)
+        public int Cell = -1; // case de la grille (mode Grille)
     }
 
     // Silhouette : pieds à Pos, corps en capsule, tête en sphère.
@@ -58,6 +59,7 @@ public partial class TargetManager : Node3D
     SphereMesh _headMesh;
     StandardMaterial3D _humanMat;
     double _nextPassT;
+    int _lastFreedCell = -1;   // mode Grille : case qui vient de se libérer
 
     readonly List<Target> _list = new();
     readonly RandomNumberGenerator _rng = new();
@@ -347,7 +349,7 @@ public partial class TargetManager : Node3D
         int want = !Session.CanPlay ? 0 : s.Mode switch
         {
             TargetMode.Flick or TargetMode.Micro => 1,
-            TargetMode.Multi or TargetMode.Mobile or TargetMode.MurTete => s.TargetCount,
+            TargetMode.Multi or TargetMode.Mobile or TargetMode.MurTete or TargetMode.Grille => s.TargetCount,
             _ => 0,
         };
 
@@ -369,6 +371,11 @@ public partial class TargetManager : Node3D
         if (s.Mode == TargetMode.MurTete)
         {
             SpawnOnWall(t);
+            return;
+        }
+        if (s.Mode == TargetMode.Grille)
+        {
+            SpawnInGrid(t);
             return;
         }
 
@@ -501,8 +508,49 @@ public partial class TargetManager : Node3D
         });
     }
 
+    /// <summary>
+    /// Grille 3×3 fixe face au spawn : une case libre au hasard, jamais celle qui vient d'être vidée
+    /// (sinon la boule réapparaîtrait sous le viseur).
+    /// </summary>
+    void SpawnInGrid(double t)
+    {
+        var s = Settings.I;
+        const float spacing = 0.9f;   // écart entre deux cases (m)
+        float r = s.TargetRadius;
+        var center = new Vector3(DefaultSpawn.X, s.HeightMin, DefaultSpawn.Z - s.DistMin);
+
+        var free = new List<int>();
+        for (int c = 0; c < 9; c++)
+        {
+            if (c == _lastFreedCell) continue;
+            bool used = false;
+            foreach (var o in _list) if (o.Cell == c) { used = true; break; }
+            if (!used) free.Add(c);
+        }
+        if (free.Count == 0) return;
+        int cell = free[_rng.RandiRange(0, free.Count - 1)];
+
+        var p = center + new Vector3((cell % 3 - 1) * spacing, (1 - cell / 3) * spacing, 0);
+        var tg = new Target
+        {
+            Pos = p, Hp = s.TargetHp, SpawnT = t, NextTurnT = t, Cell = cell,
+            MinX = p.X, MaxX = p.X,
+            Mesh = new MeshInstance3D
+            {
+                Mesh = _mesh,
+                MaterialOverride = _mat,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = p,
+                Scale = Vector3.One * r,
+            },
+        };
+        AddChild(tg.Mesh);
+        _list.Add(tg);
+    }
+
     void Remove(int i)
     {
+        if (_list[i].Cell >= 0) _lastFreedCell = _list[i].Cell;
         if (_list[i].Human)
         {
             _nextPassT = GameClock.T + _rng.RandfRange(0.15f, Mathf.Max(0.2f, Settings.I.PassageDelay));
