@@ -1,0 +1,19 @@
+Sons de série de kills
+======================
+
+Dépose ici 5 fichiers audio nommés exactement :
+
+  kill1.mp3   (1er kill de la série)
+  kill2.mp3
+  kill3.mp3
+  kill4.mp3
+  kill5.mp3   (5e kill et tous les suivants tant que tu ne rates pas)
+
+Formats acceptés : .mp3, .ogg ou .wav (par exemple kill3.ogg).
+Si un fichier manque, le jeu utilise un son généré à la place.
+
+Règle : chaque kill sans rater passe au son suivant (1 -> 2 -> 3 -> 4 -> 5),
+puis le son 5 se répète. Un tir raté (ou une boule qui disparaît) fait revenir au son 1.
+
+Relance le jeu après avoir ajouté ou changé un fichier.
+Le réglage "Sons de série de kills" (menu Échap, section Son) active ou coupe la série.

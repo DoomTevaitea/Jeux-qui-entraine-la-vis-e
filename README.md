@@ -1,0 +1,113 @@
+# Aim Trainer
+
+Entraînement à la visée en local (Godot 4.7 .NET, C#), réglé pour reproduire les sensations d'un FPS tactique :
+sensibilité identique au jeu, FOV 103°, déplacements avec contre-strafe, spray et imprécision en mouvement.
+
+## Lancer
+
+```powershell
+.\lancer.ps1            # compile et lance le jeu
+.\lancer.ps1 -Editeur   # ouvre le projet dans l'éditeur Godot
+```
+
+## Touches
+
+| Touche (AZERTY) | Action |
+|---|---|
+| Z Q S D | Se déplacer |
+| Shift | Marcher |
+| Ctrl | S'accroupir |
+| Espace | Sauter |
+| Clic gauche | Tirer (maintenir = spray) |
+| Clic droit | Zoom (sniper : 2 niveaux) |
+| B | Menu des armes (clic sur une carte pour l'équiper) |
+| 1 / 2 / molette | Arme principale / secondaire |
+| R | Recharger |
+| Retour arrière | Relancer une partie |
+| Entrée | Rejouer (écran de fin) |
+| Échap | Menu des réglages (le jeu est en pause) |
+
+## Armes
+
+20 armes réparties en 6 catégories (pistolets, mitraillettes, pompes, fusils, snipers, lourdes).
+Un pistolet va dans l'emplacement secondaire (touche 2), toutes les autres armes dans le principal (touche 1).
+Le menu **B** affiche chaque arme avec son mode de tir, sa cadence, son chargeur, sa recharge et son temps de sortie.
+
+- Recharge, chargeur et temps de sortie : valeurs du tableau de référence.
+- Cadence, imprécision et recul : approximations, à ajuster si besoin.
+- Pompes : plusieurs plombs par tir. Certaines armes rechargent balle par balle (on peut tirer pendant la recharge).
+- Armes lourdes : la cadence monte pendant le spray.
+- Snipers : imprécis sans zoom, détruisent une boule en une balle.
+
+Les stats sont dans `scripts/Weapons.cs`. Les sons sont générés par le code (`scripts/Sfx.cs`), sans fichier audio.
+La marche (Shift) et l'accroupi sont silencieux, la course fait du bruit.
+
+**Série de kills** : chaque kill sans rater joue le son suivant (1 → 5), le son 5 se répète ensuite,
+et un tir raté revient au son 1. Pour utiliser tes propres sons, dépose `kill1` à `kill5`
+(.mp3, .ogg ou .wav) dans le dossier `sons/` (voir `sons/LISEZMOI.txt`).
+
+## Modes
+
+- **Flick** : une boule à la fois, à toi de la détruire le plus vite possible.
+- **Multi** : plusieurs boules fixes en même temps.
+- **Mobile** : les boules font des allers-retours gauche/droite (mettre plusieurs "balles pour détruire" = tracking).
+- **Mur de spray** : un panneau blanc à 10 m avec un point rouge. Vise le point, spray, et regarde les impacts.
+- **Mur tête (immobile)** : tu ne peux pas bouger, tu es face à un mur. Les boules font des allers-retours
+  à hauteur de tête (1,6 m par défaut, une ligne bleue la montre). Chaque balle ratée laisse un point rouge sur le mur.
+  Distance du mur, hauteur de tête, nombre et vitesse des boules : menu Échap, section Cibles.
+
+## Menu principal
+
+Au lancement, le menu propose 3 grands modes et leurs sous-modes (record affiché sur chaque carte) :
+
+| Mode | Sous-modes |
+|---|---|
+| **Flick** | Précision (petites boules, loin), Vitesse (3 boules proches, grand angle) |
+| **Click** | Ligne de tête (mur, immobile), Micro-ajustements (boules près du viseur), Réflexes (boules qui disparaissent en 0,9 s) |
+| **Situations** (sans chrono) | Aléatoire, Face, Angle gauche, Angle droit, En hauteur, Hauteur en biais, Longue distance, Proche : des silhouettes traversent une ouverture entre 2 murs, vitesse Marche / Course / Mélange, déplacement libre, munitions infinies |
+| **Tracking** | Strafe (10 balles), Strafe rapide (15 balles), Multi-cibles (3 boules de 6 balles) |
+
+La durée (30 / 60 / 90 / 120 s) se choisit en haut du menu. On revient au menu avec Échap → « Menu principal »
+ou depuis l'écran de fin. Les sous-modes se règlent dans `scripts/Scenarios.cs`.
+
+## Parties chronométrées
+
+Chaque mode se joue en partie chronométrée (60 s par défaut, réglable dans Cibles → « Durée d'une partie », 0 = mode libre) :
+
+1. Compte à rebours 3-2-1 (musique `chargement`), pas de tir ni de boules pendant ce temps.
+2. Partie : le temps restant et le score s'affichent en haut.
+3. Écran de fin : score, record du mode, précision, boules/min, temps moyen par boule.
+   Musique `stats1`, ou `stats2` si tu bats ton record.
+   Entrée = rejouer, Échap = réglages, F1 à F5 = autre mode.
+
+Score = boules détruites × 100 × (0,5 + 0,5 × précision). Les records sont gardés par mode et par durée
+(`%APPDATA%\Godot\app_userdata\Aim Trainer\records.cfg`).
+
+## Musique
+
+Les fichiers sont dans `musique/` : `chargement.mp3` (compte à rebours), `menu.mp3` (menus Échap et B, en boucle),
+`stats1.mp3` / `stats2.mp3` (écran de fin). Remplace un fichier en gardant son nom pour changer de musique.
+Volume dans Échap → Son.
+
+**F1 à F5** changent de mode directement (Flick, Multi, Mobile, Mur de spray, Mur tête) et remettent les stats à zéro.
+
+**Traçantes** : chaque balle laisse un trait fin du canon jusqu'à l'impact (activable et durée réglable, section Arme).
+
+## Réglages
+
+Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
+(`%APPDATA%\Godot\app_userdata\Aim Trainer\settings.cfg`).
+
+- **Sensibilité** : même formule que le jeu (sensi × 0,07° par count). Le menu affiche l'eDPI et les cm/360°.
+- **Déplacement** : vitesses, accélération, décélération et contre-strafe en m/s et m/s².
+- **Arme** : arme équipée, munitions illimitées, multiplicateurs d'imprécision et de recul,
+  part du recul visible à la caméra, sensi en zoom, affichage de l'arme et des impacts.
+- **Son** : volume général, des tirs et des hits, son de hit, bruits de pas.
+- **Cibles** : taille, nombre, points de vie, durée de vie, distance, angle, hauteur, vitesse, durée de session.
+
+## Performance
+
+- FPS non bloqués, V-Sync coupée, MSAA désactivé, pas d'ombres.
+- Physique à 128 Hz, caméra interpolée à chaque image.
+- Souris lue sans lissage (`Input.UseAccumulatedInput = false`).
+- Les tirs sont calculés mathématiquement (rayon/sphère et rayon/boîte), sans moteur physique.

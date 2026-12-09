@@ -1,0 +1,12 @@
+.godot/
+bin/
+obj/
+*.user
+
+# Sons et musiques perso : pas de droits pour les redistribuer, chacun met les siens.
+sons/*.mp3
+sons/*.ogg
+sons/*.wav
+musique/*.mp3
+musique/*.ogg
+musique/*.wav

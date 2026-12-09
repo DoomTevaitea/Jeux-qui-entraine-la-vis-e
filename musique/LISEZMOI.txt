@@ -1,0 +1,9 @@
+Musiques du jeu (non incluses dans le dépôt).
+
+Place ici tes fichiers MP3 avec ces noms :
+  chargement.mp3  -> compte à rebours avant une partie
+  menu.mp3        -> menus (Échap, B, menu principal), en boucle
+  stats1.mp3      -> écran de fin
+  stats2.mp3      -> écran de fin quand tu bats ton record
+
+Sans ces fichiers, le jeu fonctionne, simplement sans musique.
