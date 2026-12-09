@@ -10,6 +10,16 @@ sensibilité identique au jeu, FOV 103°, déplacements avec contre-strafe, spra
 .\lancer.ps1 -Editeur   # ouvre le projet dans l'éditeur Godot
 ```
 
+Version prête à jouer (sans rien installer) : onglet **Releases** du dépôt GitHub, fichier `AimTrainer-windows.zip`.
+
+Pour refaire ce zip après des changements (modèles d'export Godot 4.7.2 .NET installés) :
+
+```powershell
+godot --headless --path . --export-release "Windows Desktop" build/AimTrainer/AimTrainer.exe
+```
+
+Le préréglage `export_presets.cfg` laisse de côté les sons et musiques perso, les outils et le plan de map.
+
 ## Touches
 
 | Touche (AZERTY) | Action |
