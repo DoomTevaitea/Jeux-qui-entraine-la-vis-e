@@ -51,38 +51,24 @@ public partial class ClearMode : Node3D
     CapsuleMesh _bodyMesh;
     SphereMesh _headMesh;
 
-    // Cachettes possibles (pieds du bot, point regardé). 10 tirées au hasard à chaque partie.
+    // Cachettes possibles (pieds du bot). 10 tirées au hasard à chaque partie.
+    // Les bots se tournent toujours vers le joueur ; Look sert seulement à l'axe de leurs décalages.
+    static Spot S(float x, float z, float y = 0) => new(new Vector3(x, y, z), new Vector3(x, 0, z + 5));
+
     static readonly Spot[] Spots =
     {
-        // Site
-        new(new(-10, 0, -43), new(-2, 0, -14)),
-        new(new(10, 0, -43), new(0, 0, -14)),
-        new(new(-8, 0, -32.6f), new(5, 0, -14)),
-        new(new(0, 0, -37.7f), new(6, 0, -14)),
-        new(new(-16, 0, -23), new(-24, 0, -24)),
-        new(new(-16.5f, 0, -16), new(6, 0, -18)),
-        new(new(11, 0, -15.5f), new(-15, 0, -25)),
-        new(new(11, 0, -22), new(25, 0, -20)),
-        new(new(4.6f, 0, -28.6f), new(-17, 0, -24)),
-        new(new(-14, 0, -38), new(-17, 0, -24)),
+        // Rangée 1 (juste après le spawn)
+        S(-28.5f, -6.5f), S(-16.5f, -6.5f), S(-7.5f, 2.5f), S(-4.5f, -6.5f),
+        S(4.5f, -6.5f), S(7.5f, 2.5f), S(16.5f, 2.5f), S(28.5f, -6.5f),
+        // Rangée 2
+        S(-28.5f, -18.5f), S(-16.5f, -18.5f), S(-7.5f, -9.5f), S(4.5f, -18.5f),
+        S(16.5f, -9.5f), S(28.5f, -18.5f),
+        // Rangée 3
+        S(-28.5f, -21.5f), S(-7.5f, -30.5f), S(4.5f, -21.5f), S(16.5f, -30.5f), S(28.5f, -21.5f),
+        // Fond
+        S(-28.5f, -43.5f), S(-16.5f, -33.5f), S(-4.5f, -43.5f), S(16.5f, -43.5f),
         // Plateforme (en hauteur)
-        new(new(16, PlatY, -42), new(0, 0, -20)),
-        new(new(26, PlatY, -30), new(27, 0, -4)),
-        new(new(13.5f, PlatY, -28), new(-5, 0, -30)),
-        // Sous la dalle
-        new(new(28, 0, -24.5f), new(16, 0, -16)),
-        // Zone droite
-        new(new(14, 0, -15), new(20, 0, 2)),
-        new(new(20, 0, -10.2f), new(12, 0, -6)),
-        // Cour
-        new(new(-8.5f, 0, -12.5f), new(0, 0, 4)),
-        new(new(8.5f, 0, -12.5f), new(-2, 0, 4)),
-        new(new(-5, 0, -7.6f), new(0, 0, 4)),
-        // Couloir gauche
-        new(new(-28.5f, 0, -43.5f), new(-24, 0, -20)),
-        new(new(-20, 0, -31), new(-24, 0, 0)),
-        new(new(-24, 0, -8.2f), new(-24, 0, 10)),
-        new(new(-19, 0, -17), new(-26, 0, 4)),
+        S(24f, -43.5f, PlatY), S(29f, -41.5f, PlatY),
     };
 
     public override void _Ready()
@@ -158,71 +144,76 @@ public partial class ClearMode : Node3D
     void Box(float x, float z, float size, float h, float y = 0) =>
         Block(new Vector3(x - size / 2, y, z - size / 2), new Vector3(x + size / 2, y + h, z + size / 2), _boxMat);
 
+    /// <summary>Mur le long de z, de x0 à x1, avec des ouvertures (x début, x fin).</summary>
+    void LineX(float z, float x0, float x1, params (float A, float B)[] gaps)
+    {
+        float x = x0;
+        foreach (var (a, b) in gaps)
+        {
+            if (a > x) WallX(x, a, z);
+            x = b;
+        }
+        if (x1 > x) WallX(x, x1, z);
+    }
+
+    /// <summary>Mur le long de x, de z0 à z1, avec des ouvertures (z début, z fin).</summary>
+    void LineZ(float x, float z0, float z1, params (float A, float B)[] gaps)
+    {
+        float z = z0;
+        foreach (var (a, b) in gaps)
+        {
+            if (a > z) WallZ(z, a, x);
+            z = b;
+        }
+        if (z1 > z) WallZ(z, z1, x);
+    }
+
+    /// <summary>
+    /// Map originale en petites salles (~12 m) reliées par des portes décalées :
+    /// pas de longue ligne de vue, des duels à courte distance à chaque angle.
+    /// </summary>
     void BuildMap()
     {
         _mapRoot = new Node3D { Name = "CombatMap" };
         AddChild(_mapRoot);
         Blocks.Clear();
 
-        // Spawn (sud) ↔ cour : passage étroit au centre.
-        WallX(-10, -2, 4);
-        WallX(2, 10, 4);
-        // Muret devant le spawn : personne ne te voit au départ, il faut sortir par un côté.
-        WallX(-3.5f, 3.5f, 7);
-        // Spawn : sorties ouest (vers le couloir) et est (vers la zone droite).
-        WallZ(4, 7, -10);
-        WallZ(11, 15, -10);
-        WallZ(4, 6, 10);
-        WallZ(10, 15, 10);
+        float x0 = Main.RoomMin.X, x1 = Main.RoomMax.X, z0 = Main.RoomMin.Z;
 
-        // Bloc plein entre la cour et le couloir gauche.
-        Block(new Vector3(-18, 0, -14), new Vector3(-10, Wh, 4), _wallMat);
+        // Spawn (x -6..6, z 4..15) : porte au centre masquée par un muret, portes sur les côtés.
+        WallX(-2.5f, 2.5f, 7);
+        LineZ(-6, z0, Main.RoomMax.Z, (-5f, -2.5f), (-26f, -23.5f), (-40f, -37.5f), (9f, 12f));
+        LineZ(6, z0, Main.RoomMax.Z, (-14f, -11.5f), (-30f, -27.5f), (-43f, -40.5f), (9f, 12f));
 
-        // Cour ↔ site : mur avec une fenêtre (on tire au travers, on ne passe pas) et une porte.
-        WallX(-18, -6, -14);
-        WallX(-6, -3, -14, 0, 1.1f);      // bas de la fenêtre
-        WallX(-6, -3, -14, 2.3f, Wh);     // haut de la fenêtre
-        WallX(-3, 4, -14);
-        WallX(8, 12, -14);                // porte entre x 4 et 8
+        // Rangées de salles (murs est-ouest), portes décalées d'une rangée à l'autre.
+        LineX(4, x0, x1, (-24f, -21.5f), (-1.5f, 1.5f), (21.5f, 24f));
+        LineX(-8, x0, x1, (-13f, -10.5f), (-2f, 1f), (9f, 11.5f), (24f, 26.5f));
+        LineX(-20, x0, x1, (-27f, -24.5f), (-10f, -7.5f), (2f, 4.5f), (13f, 15.5f));
+        LineX(-32, x0, x1, (-21f, -18.5f), (-4f, -1.5f), (7f, 9.5f), (20f, 22.5f));
 
-        // Cour : mur est avec un passage vers la zone droite.
-        WallZ(-14, -9, 10);
-        WallZ(-4, 4, 10);
+        // Colonnes de salles (murs nord-sud).
+        LineZ(-18, z0, 4, (-41f, -38.5f), (-28f, -25.5f), (-15f, -12.5f), (-3f, -0.5f));
+        LineZ(18, z0, 4, (-38f, -35.5f), (-18f, -15.5f), (-6f, -3.5f));
 
-        // Site : mur ouest avec l'entrée depuis le couloir.
-        WallZ(-45, -28, -18);
-        WallZ(-21, -14, -18);
+        // Plateforme surélevée au fond à droite, avec une rampe.
+        Block(new Vector3(18.3f, 0, -45), new Vector3(30, PlatY, -40), _platMat);
+        BuildRamp(new Vector3(27, 0, -33), new Vector3(27, PlatY + 0.1f, -40), 4f);
 
-        // Plateforme surélevée à l'est du site, avec une dalle au sud (passage dessous).
-        Block(new Vector3(12, 0, -45), new Vector3(30, PlatY, -26), _platMat);
-        Block(new Vector3(12, SlabY0, -26), new Vector3(30, PlatY + 0.1f, -16), _platMat);
-        Block(new Vector3(20.7f, 0, -21.3f), new Vector3(21.3f, SlabY0, -20.7f), _wallMat); // pilier
-
-        // Rampe vers la dalle (collision inclinée, n'arrête pas les balles).
-        BuildRamp(new Vector3(27, 0, -4), new Vector3(27, PlatY + 0.1f, -16), 6f);
-
-        // Zone de plant (sol jaune).
-        _mapRoot.AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(18, 0.02f, 16) },
-            Position = new Vector3(-3, 0.011f, -32),
-            MaterialOverride = _plantMat,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
-
-        // Box du site.
-        Box(-8, -30.5f, 2f, 2f);           // double box
-        Box(0, -36, 1.4f, 1.4f);
-        Box(3, -27, 1.2f, 1.2f);
-        Box(-14, -40, 1.8f, 2.2f);
-        Box(8, -38, 1.4f, 1.4f);
-        Box(-4, -21, 1.2f, 1.2f);
-        // Cour, zone droite, couloir.
-        Box(-5, -6, 1.2f, 1.2f);
-        Box(4, -2, 1.5f, 1.5f);
-        Box(20, -8, 1.6f, 1.6f);
-        Box(-24, -6, 1.5f, 1.5f);
-        Box(-26, -36, 1.4f, 1.4f);
+        // Caisses : couverts pour les duels.
+        Box(-12, -2, 1.6f, 1.6f);
+        Box(0, -14, 2f, 2f);
+        Box(12, -2, 1.4f, 1.4f);
+        Box(-24, -14, 1.6f, 1.6f);
+        Box(24, -14, 1.4f, 2.2f);
+        Box(-12, -26, 2f, 2f);
+        Box(12, -26, 1.4f, 1.4f);
+        Box(24, -26, 1.6f, 1.6f);
+        Box(-24, -27, 1.2f, 1.2f);
+        Box(0, -38, 1.8f, 1.8f);
+        Box(-24, -38, 1.4f, 1.4f);
+        Box(-12, -40, 1.2f, 2.2f);
+        Box(-18, 10, 1.6f, 1.6f);
+        Box(18, 10, 1.6f, 1.6f);
     }
 
     void BuildRamp(Vector3 low, Vector3 high, float width)
@@ -241,7 +232,22 @@ public partial class ClearMode : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
         _mapRoot.AddChild(body);
+
+        // Les tirs sont calculés avec des boîtes alignées : on découpe la pente en fines marches
+        // (sous la surface visible), qui arrêtent les balles et la vue des bots.
+        const int steps = 16;
+        float hw = width / 2f;
+        for (int i = 0; i < steps; i++)
+        {
+            float k0 = (float)i / steps, k1 = (float)(i + 1) / steps;
+            Vector3 a = low.Lerp(high, k0), c = low.Lerp(high, k1);
+            float top = Mathf.Min(a.Y, c.Y);
+            if (top <= 0.02f) continue;
+            float z0 = Mathf.Min(a.Z, c.Z), z1 = Mathf.Max(a.Z, c.Z);
+            Blocks.Add((new Vector3(low.X - hw, 0, z0), new Vector3(low.X + hw, top, z1)));
+        }
     }
+
 
     // ---------------------------------------------------------------- Bots
 
@@ -326,11 +332,13 @@ public partial class ClearMode : Node3D
             float cosA = new Vector3(dir.X, 0, dir.Z).Normalized().Dot(facing);
             bool sees = los && (b.Aware || cosA > 0.5f || dist < 6f);
 
+            // Toujours tourné vers le joueur.
+            b.Yaw = Mathf.Atan2(-toPlayer.X, -toPlayer.Z);
+
             if (sees)
             {
                 if (b.SeenAt < 0) b.SeenAt = t;
                 b.Aware = true;
-                b.Yaw = Mathf.LerpAngle(b.Yaw, Mathf.Atan2(-toPlayer.X, -toPlayer.Z), 1f - Mathf.Exp(-12f * dt));
 
                 if (t - b.SeenAt >= s.BotReaction && t >= b.NextShot)
                 {

@@ -72,8 +72,9 @@ ou depuis l'écran de fin. Les sous-modes se règlent dans `scripts/Scenarios.cs
 
 ## Combat (10 bots)
 
-Map originale : spawn protégé par un muret, cour avec passage étroit, long couloir à gauche, site de plant (sol jaune)
-avec des box, fenêtre entre la cour et le site, plateforme surélevée à l'est avec une rampe et un passage dessous.
+Map originale en petites salles d'environ 12 m reliées par des portes décalées : pas de longue ligne de vue,
+des duels à courte distance à chaque angle. Spawn protégé par un muret, caisses dans les salles, plateforme
+surélevée au fond à droite avec une rampe. Les bots sont toujours tournés vers toi.
 
 - 10 bots placés au hasard parmi 23 cachettes (coins, derrière les box, sur la plateforme, sous la dalle).
 - Ils te voient (ligne de vue + champ de vision), réagissent après un délai, puis ripostent.
