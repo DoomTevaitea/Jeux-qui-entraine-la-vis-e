@@ -210,7 +210,7 @@ public partial class WeaponModel : Node3D
     }
 
     /// <summary>Met à jour la pose de l'arme à chaque image.</summary>
-    public void UpdatePose(float dt, float equip, float reload, bool ads, float speed, bool grounded)
+    public void UpdatePose(float dt, float equip, bool ads, float speed, bool grounded)
     {
         if (_gun == null) return;
         if (_flash.Visible && GameClock.T >= _flashUntil) _flash.Visible = false;
@@ -223,13 +223,12 @@ public partial class WeaponModel : Node3D
         float bobAmp = run * (1f - _ads * 0.8f);
 
         float eq = 1f - Mathf.Ease(Mathf.Clamp(equip, 0, 1), 0.4f);
-        float rl = Mathf.Sin(Mathf.Pi * Mathf.Clamp(reload, 0, 1));
 
         Vector3 pos = _hipPos.Lerp(_adsPos, _ads);
         pos += new Vector3(Mathf.Sin(_bobT) * 0.008f, -Mathf.Abs(Mathf.Cos(_bobT)) * 0.008f, 0) * bobAmp;
-        pos += new Vector3(0, -0.3f * eq - 0.06f * rl, 0.04f * _kick);
+        pos += new Vector3(0, -0.3f * eq, 0.04f * _kick);
         Position = pos;
 
-        RotationDegrees = new Vector3(4f * _kick - 40f * eq - 25f * rl, 0, 20f * rl);
+        RotationDegrees = new Vector3(4f * _kick - 40f * eq, 0, 0);
     }
 }

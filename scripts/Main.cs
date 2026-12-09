@@ -136,7 +136,6 @@ void fragment() {
         AddKey("jump", Key.Space);
         AddKey("walk", Key.Shift);
         AddKey("crouch", Key.Ctrl);
-        AddKey("reload", Key.R);
 
         AddKey("weapon_1", Key.Key1);
         AddKey("weapon_2", Key.Key2);

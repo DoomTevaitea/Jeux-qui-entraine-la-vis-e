@@ -29,7 +29,7 @@ public struct ShotSound
 }
 
 /// <summary>
-/// Caractéristiques d'une arme. Recharge, chargeur et temps de sortie viennent du tableau de référence ;
+/// Caractéristiques d'une arme. Le temps de sortie vient du tableau de référence ;
 /// cadences, imprécisions et recul sont des approximations réglables ici.
 /// </summary>
 public class WeaponDef
@@ -42,10 +42,6 @@ public class WeaponDef
     public float FireRate;            // balles / s
     public float FireRateMax;         // > 0 : la cadence monte jusqu'à cette valeur (armes lourdes)
     public float SpinUpShots = 1;     // nombre de balles pour atteindre FireRateMax
-    public int MagSize;
-    public float ReloadTime;
-    public float ReloadPerRound;      // > 0 : recharge balle par balle (s par balle)
-    public float ReloadOneLeft;       // > 0 : recharge plus courte s'il ne manque qu'une balle
     public float EquipTime;
     public int Pellets = 1;           // > 1 : fusil à pompe
     public float PelletSpread;        // ° de dispersion des plombs
@@ -133,7 +129,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Pistolet, Category = WeaponCategory.Pistolet, Model = ModelKind.Pistol,
-                Auto = false, FireRate = 6.75f, MagSize = 12, ReloadTime = 1.75f, EquipTime = 0.75f,
+                Auto = false, FireRate = 6.75f, EquipTime = 0.75f,
                 FirstShotSpread = 0.4f, MoveSpreadMax = 1.8f, AirSpread = 3f, BloomPerShot = 0.25f, BloomMax = 2.5f,
                 RecoilRecovery = 0.3f, Pattern = Gen(12, 0.35f, 12, 0, 0, 1),
                 Accent = new Color(1f, 0.85f, 0.2f), Sound = PistolSnd,
@@ -141,7 +137,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.MiniPompe, Category = WeaponCategory.Pistolet, Model = ModelKind.Shotgun,
-                Auto = false, FireRate = 3f, MagSize = 2, ReloadTime = 1.75f, EquipTime = 0.75f,
+                Auto = false, FireRate = 3f, EquipTime = 0.75f,
                 Pellets = 15, PelletSpread = 4f, FirstShotSpread = 0f, MoveSpreadMax = 1f, AirSpread = 2f,
                 BloomPerShot = 0, BloomMax = 0, RecoilRecovery = 0.35f, Pattern = Gen(2, 1f, 2, 0, 0, 1),
                 Accent = new Color(1f, 0.6f, 0.3f), Sound = ShotgunSnd,
@@ -149,7 +145,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.PistoletAuto, Category = WeaponCategory.Pistolet, Model = ModelKind.AutoPistol,
-                Auto = true, FireRate = 10f, MagSize = 15, ReloadTime = 1.5f, EquipTime = 1f,
+                Auto = true, FireRate = 10f, EquipTime = 1f,
                 FirstShotSpread = 0.45f, MoveSpreadMax = 1.5f, AirSpread = 3f, BloomPerShot = 0.15f, BloomMax = 2.5f,
                 RecoilRecovery = 0.3f, Pattern = Gen(15, 0.3f, 6, 0.08f, 0.9f, 6),
                 Accent = new Color(1f, 0.4f, 0.7f), Sound = SmgSnd,
@@ -157,7 +153,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.PistoletSilencieux, Category = WeaponCategory.Pistolet, Model = ModelKind.SuppressedPistol,
-                Auto = false, FireRate = 6.75f, MagSize = 13, ReloadTime = 1.5f, EquipTime = 0.75f,
+                Auto = false, FireRate = 6.75f, EquipTime = 0.75f,
                 FirstShotSpread = 0.3f, MoveSpreadMax = 1.8f, AirSpread = 3f, BloomPerShot = 0.2f, BloomMax = 2f,
                 RecoilRecovery = 0.3f, Pattern = Gen(13, 0.3f, 13, 0, 0, 1),
                 Accent = new Color(0.3f, 0.9f, 0.85f), Sound = SuppressedSnd,
@@ -165,7 +161,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.PistoletTactique, Category = WeaponCategory.Pistolet, Model = ModelKind.Pistol,
-                Auto = false, FireRate = 5.1f, MagSize = 8, ReloadTime = 1.5f, EquipTime = 0.75f,
+                Auto = false, FireRate = 5.1f, EquipTime = 0.75f,
                 FirstShotSpread = 0.3f, MoveSpreadMax = 1.8f, AirSpread = 3f, BloomPerShot = 0.15f, BloomMax = 2f,
                 RecoilRecovery = 0.3f, Pattern = Gen(8, 0.5f, 8, 0, 0, 1),
                 Accent = new Color(0.6f, 0.8f, 1f), Sound = PistolSnd,
@@ -173,7 +169,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Revolver, Category = WeaponCategory.Pistolet, Model = ModelKind.Revolver,
-                Auto = false, FireRate = 4f, MagSize = 6, ReloadTime = 2.25f, EquipTime = 1f,
+                Auto = false, FireRate = 4f, EquipTime = 1f,
                 FirstShotSpread = 0.25f, MoveSpreadMax = 2.5f, AirSpread = 4f, BloomPerShot = 0, BloomMax = 0,
                 RecoilRecovery = 0.35f, Pattern = Gen(6, 1.4f, 6, 0, 0, 1), Damage = 2,
                 Accent = new Color(1f, 0.25f, 0.3f), Sound = RevolverSnd,
@@ -183,7 +179,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.SmgCompact, Category = WeaponCategory.Smg, Model = ModelKind.Smg,
-                Auto = true, FireRate = 16f, MagSize = 20, ReloadTime = 2.25f, EquipTime = 0.75f,
+                Auto = true, FireRate = 16f, EquipTime = 0.75f,
                 FirstShotSpread = 0.65f, MoveSpreadMax = 1.5f, AirSpread = 4f, BloomPerShot = 0.12f, BloomMax = 2.5f,
                 RecoilRecovery = 0.3f, Pattern = Gen(20, 0.25f, 6, 0.1f, 1.2f, 6), Zoom = new[] { 1.15f }, ZoomSpreadMult = 0.8f,
                 Accent = new Color(0.75f, 1f, 0.3f), Sound = SmgSnd,
@@ -191,7 +187,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Smg, Category = WeaponCategory.Smg, Model = ModelKind.Smg,
-                Auto = true, FireRate = 13.33f, MagSize = 30, ReloadTime = 2.25f, EquipTime = 0.75f,
+                Auto = true, FireRate = 13.33f, EquipTime = 0.75f,
                 FirstShotSpread = 0.4f, MoveSpreadMax = 1.5f, AirSpread = 4f, BloomPerShot = 0.08f, BloomMax = 1.5f,
                 RecoilRecovery = 0.35f, Pattern = Gen(30, 0.22f, 8, 0.04f, 0.8f, 9), Zoom = new[] { 1.15f }, ZoomSpreadMult = 0.8f,
                 Accent = new Color(0.35f, 1f, 0.4f), Sound = SmgSnd,
@@ -201,7 +197,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Pompe, Category = WeaponCategory.Pompe, Model = ModelKind.Shotgun,
-                Auto = false, FireRate = 1.1f, MagSize = 5, ReloadTime = 2.5f, ReloadPerRound = 0.5f, EquipTime = 1f,
+                Auto = false, FireRate = 1.1f, EquipTime = 1f,
                 Pellets = 15, PelletSpread = 2.6f, FirstShotSpread = 0f, MoveSpreadMax = 1f, AirSpread = 2f,
                 BloomPerShot = 0, BloomMax = 0, RecoilRecovery = 0.5f, Pattern = Gen(5, 1.2f, 5, 0, 0, 1),
                 Accent = new Color(0.85f, 0.55f, 0.3f), Sound = ShotgunSnd,
@@ -209,7 +205,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.PompeAuto, Category = WeaponCategory.Pompe, Model = ModelKind.Shotgun,
-                Auto = true, FireRate = 3.5f, MagSize = 5, ReloadTime = 2.2f, EquipTime = 1f,
+                Auto = true, FireRate = 3.5f, EquipTime = 1f,
                 Pellets = 12, PelletSpread = 2.25f, FirstShotSpread = 0f, MoveSpreadMax = 1f, AirSpread = 2f,
                 BloomPerShot = 0, BloomMax = 0, RecoilRecovery = 0.4f, Pattern = Gen(5, 0.9f, 5, 0, 0, 1),
                 Accent = new Color(1f, 0.8f, 0.35f), Sound = ShotgunSnd,
@@ -219,7 +215,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.FusilRafale, Category = WeaponCategory.Fusil, Model = ModelKind.Rifle,
-                Auto = true, FireRate = 10f, MagSize = 24, ReloadTime = 2.5f, EquipTime = 1f,
+                Auto = true, FireRate = 10f, EquipTime = 1f,
                 FirstShotSpread = 0.3f, MoveSpreadMax = 3.5f, AirSpread = 6f, BloomPerShot = 0.1f, BloomMax = 2f,
                 RecoilRecovery = 0.45f, Pattern = Gen(24, 0.35f, 8, 0.05f, 1f, 10), Zoom = new[] { 1.25f },
                 Accent = new Color(0.9f, 0.75f, 0.4f), Sound = RifleSnd,
@@ -227,7 +223,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.FusilSemiAuto, Category = WeaponCategory.Fusil, Model = ModelKind.Rifle,
-                Auto = false, FireRate = 5.25f, MagSize = 12, ReloadTime = 2.5f, EquipTime = 1f,
+                Auto = false, FireRate = 5.25f, EquipTime = 1f,
                 FirstShotSpread = 0.1f, MoveSpreadMax = 3.5f, AirSpread = 6f, BloomPerShot = 0.15f, BloomMax = 2f,
                 RecoilRecovery = 0.35f, Pattern = Gen(12, 0.6f, 12, 0, 0, 1), Zoom = new[] { 1.5f },
                 Accent = new Color(0.4f, 0.6f, 1f), Sound = HeavyRifleSnd,
@@ -235,7 +231,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.FusilCombat, Category = WeaponCategory.Fusil, Model = ModelKind.Rifle,
-                Auto = false, FireRate = 7f, MagSize = 18, ReloadTime = 2.5f, EquipTime = 1f,
+                Auto = false, FireRate = 7f, EquipTime = 1f,
                 FirstShotSpread = 0.2f, MoveSpreadMax = 3.5f, AirSpread = 6f, BloomPerShot = 0.12f, BloomMax = 2f,
                 RecoilRecovery = 0.35f, Pattern = Gen(18, 0.45f, 18, 0, 0, 1), Zoom = new[] { 2f },
                 Accent = new Color(0.5f, 0.9f, 0.7f), Sound = RifleSnd,
@@ -243,7 +239,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.FusilRapide, Category = WeaponCategory.Fusil, Model = ModelKind.RifleSuppressed,
-                Auto = true, FireRate = 11f, MagSize = 30, ReloadTime = 2.5f, EquipTime = 1f,
+                Auto = true, FireRate = 11f, EquipTime = 1f,
                 FirstShotSpread = 0.2f, MoveSpreadMax = 3.3f, AirSpread = 6f, BloomPerShot = 0.12f, BloomMax = 2f,
                 RecoilRecovery = 0.4f, Pattern = Gen(30, 0.32f, 9, 0.06f, 1.1f, 12), Zoom = new[] { 1.25f },
                 Accent = new Color(0.2f, 0.85f, 1f), Sound = RifleSuppressedSnd,
@@ -251,7 +247,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.FusilLourd, Category = WeaponCategory.Fusil, Model = ModelKind.Rifle,
-                Auto = true, FireRate = 9.75f, MagSize = 25, ReloadTime = 2.5f, EquipTime = 1f,
+                Auto = true, FireRate = 9.75f, EquipTime = 1f,
                 FirstShotSpread = 0.25f, MoveSpreadMax = 3.5f, AirSpread = 6f, BloomPerShot = 0.1f, BloomMax = 1.8f,
                 RecoilRecovery = 0.45f, Zoom = new[] { 1.25f },
                 Pattern = new Vector2[]
@@ -271,7 +267,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.SniperLeger, Category = WeaponCategory.Sniper, Model = ModelKind.Sniper,
-                Auto = false, FireRate = 1.5f, MagSize = 5, ReloadTime = 2.5f, ReloadPerRound = 0.5f, EquipTime = 1.25f,
+                Auto = false, FireRate = 1.5f, EquipTime = 1.25f,
                 FirstShotSpread = 0f, UnzoomedSpread = 1.5f, MoveSpreadMax = 4f, AirSpread = 8f, BloomPerShot = 0, BloomMax = 0,
                 RecoilRecovery = 0.5f, Pattern = Gen(5, 1.5f, 5, 0, 0, 1),
                 Zoom = new[] { 3.5f }, ZoomSpreadMult = 1f, ZoomSpeedMult = 0.7f, ScopeOverlay = true, Damage = 99,
@@ -280,7 +276,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.SniperDouble, Category = WeaponCategory.Sniper, Model = ModelKind.Sniper,
-                Auto = false, FireRate = 2.75f, MagSize = 2, ReloadTime = 3.8f, ReloadOneLeft = 2.3f, EquipTime = 1.25f,
+                Auto = false, FireRate = 2.75f, EquipTime = 1.25f,
                 FirstShotSpread = 0f, UnzoomedSpread = 3f, MoveSpreadMax = 5f, AirSpread = 9f, BloomPerShot = 0, BloomMax = 0,
                 RecoilRecovery = 0.4f, Pattern = Gen(2, 1.8f, 2, 0, 0, 1),
                 Zoom = new[] { 3.5f }, ZoomSpreadMult = 1f, ZoomSpeedMult = 0.65f, ScopeOverlay = true, Damage = 99,
@@ -289,7 +285,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Sniper, Category = WeaponCategory.Sniper, Model = ModelKind.Sniper,
-                Auto = false, FireRate = 0.6f, MagSize = 5, ReloadTime = 3.7f, EquipTime = 1.5f,
+                Auto = false, FireRate = 0.6f, EquipTime = 1.5f,
                 FirstShotSpread = 0f, UnzoomedSpread = 5f, MoveSpreadMax = 6f, AirSpread = 10f, BloomPerShot = 0, BloomMax = 0,
                 RecoilRecovery = 0.8f, Pattern = Gen(5, 2f, 5, 0, 0, 1),
                 Zoom = new[] { 2.5f, 5f }, ZoomSpreadMult = 1f, ZoomSpeedMult = 0.6f, ScopeOverlay = true,
@@ -301,7 +297,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.Mitrailleuse, Category = WeaponCategory.Lourde, Model = ModelKind.MachineGun,
-                Auto = true, FireRate = 10f, FireRateMax = 13f, SpinUpShots = 10, MagSize = 50, ReloadTime = 3.25f, EquipTime = 1.25f,
+                Auto = true, FireRate = 10f, FireRateMax = 13f, SpinUpShots = 10, EquipTime = 1.25f,
                 FirstShotSpread = 0.8f, MoveSpreadMax = 3f, AirSpread = 6f, BloomPerShot = 0.05f, BloomMax = 1.5f,
                 RecoilRecovery = 0.5f, Pattern = Gen(50, 0.25f, 8, 0.02f, 0.9f, 14), Zoom = new[] { 1.25f },
                 SpeedMult = 0.9f, Accent = new Color(0.9f, 0.9f, 0.5f), Sound = MgSnd,
@@ -309,7 +305,7 @@ public class WeaponDef
             new WeaponDef
             {
                 Type = WeaponType.MitrailleuseLourde, Category = WeaponCategory.Lourde, Model = ModelKind.MachineGun,
-                Auto = true, FireRate = 12f, FireRateMax = 15.6f, SpinUpShots = 15, MagSize = 100, ReloadTime = 5f, EquipTime = 1.25f,
+                Auto = true, FireRate = 12f, FireRateMax = 15.6f, SpinUpShots = 15, EquipTime = 1.25f,
                 FirstShotSpread = 0.8f, MoveSpreadMax = 3f, AirSpread = 6f, BloomPerShot = 0.04f, BloomMax = 1.5f,
                 RecoilRecovery = 0.55f, Pattern = Gen(60, 0.22f, 8, 0.02f, 1f, 16), Zoom = new[] { 1.25f },
                 SpeedMult = 0.9f, Accent = new Color(0.8f, 0.6f, 1f), Sound = MgSnd,

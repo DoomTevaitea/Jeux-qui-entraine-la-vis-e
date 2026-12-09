@@ -6,7 +6,7 @@ namespace AimTrainer;
 public enum ClearResult { InProgress, Win, Dead }
 
 /// <summary>
-/// Mode Combat : une map originale (site de plant, couloir, cour, plateforme surélevée avec passage dessous)
+/// Mode Combat : la map du plan dessiné (maps/taupe.png, site de gauche, voir CombatMap.cs)
 /// et 20 bots cachés dans des coins tirés au hasard. Les bots te voient, réagissent et ripostent.
 /// En mode "Bots mobiles" : face à face ils font des allers-retours en tirant, et certains
 /// te foncent dessus quand tu approches, en se décalant en travers de ton viseur.
@@ -19,8 +19,6 @@ public partial class ClearMode : Node3D
 
     public const int BotCount = 20;
     const float Wh = 5f;                 // hauteur des murs
-    const float PlatY = 2.6f;            // hauteur de la plateforme
-    const float SlabY0 = 2.4f;           // dessous de la dalle (passage)
 
     // Silhouette (identique au mode Situations).
     const float BodyRadius = 0.22f, BodyY0 = 0.25f, BodyY1 = 1.33f;
@@ -56,10 +54,13 @@ public partial class ClearMode : Node3D
         public bool Stopped;             // arrêt net (counter-strafe) pour tirer
         public bool WantCrouch;
         public float Crouch;             // 0 = debout, 1 = accroupi
+        public float CrouchShown = -1;   // dernière pose appliquée au modèle
         public MeshInstance3D Body, Head, Visor;
         public float Drop => Crouch * CrouchDrop;
         public float EyeY => HeadY - Drop;
         public double SeenAt = -1, NextShot, NextTurn, FlashUntil;
+        public bool Los;
+        public double NextLos;
     }
 
     record struct Spot(Vector3 Pos, Vector3 Look);
@@ -74,7 +75,7 @@ public partial class ClearMode : Node3D
 
     Node3D _mapRoot;
     readonly RandomNumberGenerator _rng = new();
-    StandardMaterial3D _wallMat, _boxMat, _platMat, _plantMat, _botMat, _botHurt, _visorMat, _flashMat;
+    StandardMaterial3D _wallMat, _boxMat, _plantMat, _botMat, _botHurt, _visorMat, _flashMat;
     CapsuleMesh _bodyMesh;
     SphereMesh _headMesh;
 
@@ -89,7 +90,6 @@ public partial class ClearMode : Node3D
         _rng.Randomize();
         _wallMat = Mat(new Color(0.55f, 0.57f, 0.6f));
         _boxMat = Mat(new Color(0.62f, 0.5f, 0.36f));
-        _platMat = Mat(new Color(0.78f, 0.79f, 0.81f));
         _plantMat = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.95f, 0.85f, 0.2f, 0.35f),
@@ -132,7 +132,7 @@ public partial class ClearMode : Node3D
         }
     }
 
-    void Block(Vector3 min, Vector3 max, Material mat, bool bullets = true)
+    void Block(Vector3 min, Vector3 max, Material mat)
     {
         Vector3 size = max - min;
         var body = new StaticBody3D { Position = (min + max) / 2f };
@@ -144,41 +144,7 @@ public partial class ClearMode : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
         _mapRoot.AddChild(body);
-        if (bullets) Blocks.Add((min, max));
-    }
-
-    /// <summary>Mur fin le long d'une ligne (axe X ou Z), de y0 à y1.</summary>
-    void WallX(float x0, float x1, float z, float y0 = 0, float y1 = Wh) =>
-        Block(new Vector3(x0, y0, z - 0.3f), new Vector3(x1, y1, z + 0.3f), _wallMat);
-
-    void WallZ(float z0, float z1, float x, float y0 = 0, float y1 = Wh) =>
-        Block(new Vector3(x - 0.3f, y0, z0), new Vector3(x + 0.3f, y1, z1), _wallMat);
-
-    void Box(float x, float z, float size, float h, float y = 0) =>
-        Block(new Vector3(x - size / 2, y, z - size / 2), new Vector3(x + size / 2, y + h, z + size / 2), _boxMat);
-
-    /// <summary>Mur le long de z, de x0 à x1, avec des ouvertures (x début, x fin).</summary>
-    void LineX(float z, float x0, float x1, params (float A, float B)[] gaps)
-    {
-        float x = x0;
-        foreach (var (a, b) in gaps)
-        {
-            if (a > x) WallX(x, a, z);
-            x = b;
-        }
-        if (x1 > x) WallX(x, x1, z);
-    }
-
-    /// <summary>Mur le long de x, de z0 à z1, avec des ouvertures (z début, z fin).</summary>
-    void LineZ(float x, float z0, float z1, params (float A, float B)[] gaps)
-    {
-        float z = z0;
-        foreach (var (a, b) in gaps)
-        {
-            if (a > z) WallZ(z, a, x);
-            z = b;
-        }
-        if (z1 > z) WallZ(z, z1, x);
+        Blocks.Add((min, max));
     }
 
     /// <summary>
@@ -210,43 +176,6 @@ public partial class ClearMode : Node3D
             });
         }
     }
-
-    void BuildRamp(Vector3 low, Vector3 high, float width)
-    {
-        Vector3 d = high - low;
-        float len = d.Length();
-        float angle = Mathf.Atan2(d.Y, -d.Z); // monte vers -Z
-        var body = new StaticBody3D { Position = (low + high) / 2f + Vector3.Down * 0.15f };
-        body.Rotation = new Vector3(angle, 0, 0);
-        var size = new Vector3(width, 0.3f, len);
-        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
-        body.AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size },
-            MaterialOverride = _platMat,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
-        _mapRoot.AddChild(body);
-
-        // Les tirs sont calculés avec des boîtes alignées : on découpe la pente en fines marches
-        // (sous la surface visible), qui arrêtent les balles et la vue des bots.
-        const int steps = 16;
-        float hw = width / 2f;
-        for (int i = 0; i < steps; i++)
-        {
-            float k0 = (float)i / steps, k1 = (float)(i + 1) / steps;
-            Vector3 a = low.Lerp(high, k0), c = low.Lerp(high, k1);
-            float top = Mathf.Min(a.Y, c.Y);
-            if (top <= 0.02f) continue;
-            float z0 = Mathf.Min(a.Z, c.Z), z1 = Mathf.Max(a.Z, c.Z);
-            Blocks.Add((new Vector3(low.X - hw, 0, z0), new Vector3(low.X + hw, top, z1)));
-        }
-    }
-
-
-
-
-
 
     // ---------------------------------------------------------------- Bots
 
@@ -424,7 +353,10 @@ public partial class ClearMode : Node3D
     /// <summary>Accroupi : la tête et le haut du corps descendent (visuel et hitbox).</summary>
     void UpdateCrouch(Bot b, float dt)
     {
-        b.Crouch = Mathf.MoveToward(b.Crouch, b.WantCrouch ? 1f : 0f, dt / CrouchTime);
+        float target = b.WantCrouch ? 1f : 0f;
+        if (b.Crouch == target && b.CrouchShown == target) return;   // rien ne bouge : rien à recalculer
+        b.Crouch = Mathf.MoveToward(b.Crouch, target, dt / CrouchTime);
+        b.CrouchShown = b.Crouch;
         float drop = b.Drop;
         float full = (BodyY1 - BodyY0) + BodyRadius * 2f;
         float k = (full - drop) / full;
@@ -452,7 +384,14 @@ public partial class ClearMode : Node3D
             Vector3 dir = toPlayer / Mathf.Max(dist, 0.001f);
 
             // Vision : ligne de vue libre, et dans le champ de vision (ou très proche, ou déjà repéré).
-            bool los = live && World.RaycastWorld(botEye, dir, out _) > dist - 0.3f;
+            // Ligne de vue recalculée 120 fois par seconde au plus (au lieu de chaque image).
+            if (!live) b.Los = false;
+            else if (t >= b.NextLos)
+            {
+                b.Los = World.RaycastWorld(botEye, dir, out _) > dist - 0.3f;
+                b.NextLos = t + 1.0 / 120.0;
+            }
+            bool los = b.Los;
             Vector3 facing = new(-Mathf.Sin(b.Yaw), 0, -Mathf.Cos(b.Yaw));
             float cosA = new Vector3(dir.X, 0, dir.Z).Normalized().Dot(facing);
             bool sees = los && (b.Aware || cosA > 0.5f || dist < 6f);

@@ -250,9 +250,6 @@ public class Settings
     [Setting("Cibles", "Situations : pause entre 2 passages max (s)", 0.2, 4, 0.1)]
     public float PassageDelay = 0.7f;
 
-    /// <summary>Munitions infinies dans tous les modes (pas de rechargement).</summary>
-    public bool AmmoInfinite => true;
-
     public bool ViewModelVisible => ShowViewModel;
 
     /// <summary>Modes où le joueur est bloqué face au mur.</summary>

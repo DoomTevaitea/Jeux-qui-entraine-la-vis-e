@@ -28,9 +28,6 @@ public partial class Sfx : Node
         Add("hurt", Thud(0.2f, 0.05f, 140f, 0.25f, 0.9f, 31), 3);
         Add("step", Thud(0.13f, 0.035f, 85f, 0.08f, 0.55f, 11), 3);
         Add("land", Thud(0.22f, 0.06f, 65f, 0.06f, 0.8f, 12), 2);
-        Add("magout", Clicks(new[] { 0f, 0.05f }, 0.2f, 0.35f, 21), 1);
-        Add("magin", Clicks(new[] { 0f, 0.07f, 0.11f }, 0.25f, 0.5f, 22), 1);
-        Add("empty", Clicks(new[] { 0f }, 0.06f, 0.7f, 23), 2);
         Add("equip", Clicks(new[] { 0f, 0.09f, 0.16f }, 0.25f, 0.35f, 24), 1);
         Add("zoom", Clicks(new[] { 0f }, 0.05f, 0.25f, 25), 2);
 

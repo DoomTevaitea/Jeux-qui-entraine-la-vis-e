@@ -101,7 +101,7 @@ public partial class Hud : CanvasLayer
 
     Control _root;
     Crosshair _cross;
-    Label _fps, _stats, _ammo, _speed, _timer, _hint, _weaponName, _weaponList, _countdown, _hp;
+    Label _fps, _stats, _speed, _timer, _hint, _weaponName, _weaponList, _countdown, _hp;
     ColorRect _hurt;
     double _textTimer;
     float _frameMs;
@@ -123,7 +123,6 @@ public partial class Hud : CanvasLayer
 
         _fps = Ui.MakeLabel(_root, new Vector4(0, 0, 0, 0), new Vector4(16, 12, 700, 40));
         _stats = Ui.MakeLabel(_root, new Vector4(1, 0, 1, 0), new Vector4(-420, 12, -16, 200), HorizontalAlignment.Right);
-        _ammo = Ui.MakeLabel(_root, new Vector4(1, 1, 1, 1), new Vector4(-420, -80, -24, -20), HorizontalAlignment.Right, 34);
         _weaponName = Ui.MakeLabel(_root, new Vector4(1, 1, 1, 1), new Vector4(-420, -112, -24, -80), HorizontalAlignment.Right, 20);
         _weaponList = Ui.MakeLabel(_root, new Vector4(1, 1, 1, 1), new Vector4(-900, -140, -24, -114), HorizontalAlignment.Right, 14);
         _weaponList.Modulate = new Color(1, 1, 1, 0.7f);
@@ -165,9 +164,6 @@ public partial class Hud : CanvasLayer
             $"Temps moyen par boule : {Stats.AvgKillMs:0} ms";
 
         var def = Weapon.Def;
-        if (s.AmmoInfinite) _ammo.Text = "illimité";
-        else if (Weapon.Reloading) _ammo.Text = $"Recharge {Weapon.ReloadProgress * 100f:0} %";
-        else _ammo.Text = $"{Weapon.Ammo} / {def.MagSize}";
 
         _weaponName.Text = Weapon.Zoomed ? $"{def.Name}  (zoom x{Weapon.ZoomFactor:0.##})" : def.Name;
         _weaponName.AddThemeColorOverride("font_color", def.Accent);

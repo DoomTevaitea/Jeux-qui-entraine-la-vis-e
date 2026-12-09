@@ -119,14 +119,10 @@ public partial class BuyMenu : CanvasLayer
         string mode = def.Pellets > 1 ? $"{(def.Auto ? "Auto" : "Semi")}, {def.Pellets} plombs"
                     : def.Auto ? "Automatique" : "Semi-auto";
         string rate = def.FireRateMax > 0 ? $"{def.FireRate:0.#}-{def.FireRateMax:0.#}/s" : $"{def.FireRate:0.##}/s";
-        string reload = def.ReloadPerRound > 0 ? $"{def.ReloadPerRound:0.##} s/balle"
-                      : def.ReloadOneLeft > 0 ? $"{def.ReloadOneLeft:0.##}/{def.ReloadTime:0.##} s"
-                      : $"{def.ReloadTime:0.##} s";
 
         var stats = new Label
         {
             Text = $"{mode}   {rate}\n" +
-                   $"Chargeur {def.MagSize}   Recharge {reload}\n" +
                    $"Sortie {def.EquipTime:0.##} s" + (def.Estimated ? "   (valeurs estimées)" : ""),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };

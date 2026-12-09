@@ -32,7 +32,6 @@ Le préréglage `export_presets.cfg` laisse de côté les sons et musiques perso
 | Clic droit | Zoom (sniper : 2 niveaux) |
 | B | Menu des armes (clic sur une carte pour l'équiper) |
 | 1 / 2 / molette | Arme principale / secondaire |
-| R | Recharger |
 | Retour arrière | Relancer une partie |
 | Entrée | Rejouer (écran de fin) |
 | Échap | Menu des réglages (le jeu est en pause) |
@@ -41,11 +40,11 @@ Le préréglage `export_presets.cfg` laisse de côté les sons et musiques perso
 
 20 armes réparties en 6 catégories (pistolets, mitraillettes, pompes, fusils, snipers, lourdes).
 Un pistolet va dans l'emplacement secondaire (touche 2), toutes les autres armes dans le principal (touche 1).
-Le menu **B** affiche chaque arme avec son mode de tir, sa cadence, son chargeur, sa recharge et son temps de sortie.
+Le menu **B** affiche chaque arme avec son mode de tir, sa cadence et son temps de sortie.
 
-- Recharge, chargeur et temps de sortie : valeurs du tableau de référence.
+- Temps de sortie : valeurs du tableau de référence.
 - Cadence, imprécision et recul : approximations, à ajuster si besoin.
-- Pompes : plusieurs plombs par tir. Certaines armes rechargent balle par balle (on peut tirer pendant la recharge).
+- Pompes : plusieurs plombs par tir.
 - Armes lourdes : la cadence monte pendant le spray.
 - Snipers : imprécis sans zoom, détruisent une boule en une balle.
 
@@ -84,7 +83,7 @@ Un clic sur un sous-mode ouvre sa page : ses paramètres (taille et nombre de bo
 le record, le nombre de parties, la moyenne des 10 dernières, la courbe de progression (chaque partie,
 moyenne sur 5 parties, ligne du record) et la liste des dernières parties. Entrée = jouer, Échap = retour.
 
-Munitions illimitées dans tous les modes : pas de rechargement.
+Munitions illimitées dans tous les modes : pas de chargeur ni de rechargement.
 
 Quand la fenêtre passe en arrière-plan (alt-tab, réduite), le jeu se met en pause (menu ouvert en partie)
 et tout le son est coupé ; la musique reprend au même endroit au retour.
@@ -110,6 +109,7 @@ Les bots sont toujours tournés vers toi.
   - quand tu t'approches d'un bot caché (moins de 10 m), il a 35 % de chances de te rusher :
     il avance vers toi en se décalant en travers de ton viseur, puis fait des A-D une fois à 3 m.
 - Victoire quand les 20 sont morts (bonus de score si tu vas vite), défaite si tu meurs.
+- Les sons de série de kills ne repartent pas au son 1 quand tu rates : la série continue toute la manche.
 - Difficulté **Facile / Normal / Difficile** (page Combat ou Échap → Bots). Elle multiplie les réglages des bots :
   Facile = réaction ×1,6, précision ×0,6, headshot ×0,4, cadence ×0,7, 20 % de rush ;
   Difficile = réaction ×0,6, précision ×1,4, headshot ×1,8, cadence ×1,25, 50 % de rush.
@@ -157,7 +157,10 @@ Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
 
 ## Performance
 
+- Rendu **Compatibility** (OpenGL) : la scène est simple (pas d'ombres ni d'effets), ce rendu donne
+  environ 35 % d'images par seconde en plus que Forward+ pour un résultat identique à l'écran.
 - FPS non bloqués, V-Sync coupée, MSAA désactivé, pas d'ombres.
 - Physique à 128 Hz, caméra interpolée à chaque image.
 - Souris lue sans lissage (`Input.UseAccumulatedInput = false`).
 - Les tirs sont calculés mathématiquement (rayon/sphère et rayon/boîte), sans moteur physique.
+- Bots : ligne de vue recalculée 120 fois par seconde au plus, pose accroupie recalculée seulement quand elle change.

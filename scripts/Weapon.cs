@@ -16,8 +16,6 @@ public partial class Weapon : Node3D
 
     public WeaponDef Def { get; private set; }
     public int Slot { get; private set; }           // 0 = principale, 1 = secondaire
-    public int Ammo => _ammo[Def.Type];
-    public bool Reloading => _reloading;
     public int ZoomLevel { get; private set; }
     public bool Zoomed => ZoomLevel > 0;
     public bool Scoped => Zoomed && Def.ScopeOverlay;
@@ -25,14 +23,9 @@ public partial class Weapon : Node3D
 
     public WeaponType ActiveType => Slot == 0 ? Settings.I.Primary : Settings.I.Secondary;
 
-    public float ReloadProgress =>
-        _reloading ? Mathf.Clamp((float)((GameClock.T - _reloadStart) / (_reloadEnd - _reloadStart)), 0, 1) : 0;
     public float EquipProgress =>
         Mathf.Clamp((float)((GameClock.T - _equipStart) / Mathf.Max(0.01, Def.EquipTime)), 0, 1);
 
-    readonly Dictionary<WeaponType, int> _ammo = new();
-    bool _reloading;
-    double _reloadStart, _reloadEnd, _nextRoundT;
     double _equipStart;
     double _nextShot, _lastShot = -10;
     float _recoil;
@@ -77,9 +70,6 @@ public partial class Weapon : Node3D
         };
         _tracerMesh = new BoxMesh { Size = new Vector3(0.006f, 0.006f, 1f) };
 
-        foreach (var d in WeaponDef.All)
-            _ammo[d.Type] = d.MagSize;
-
         _model = new WeaponModel();
         Player.Camera.AddChild(_model);
 
@@ -89,7 +79,6 @@ public partial class Weapon : Node3D
     void Equip(WeaponType type, bool playSound = true)
     {
         Def = WeaponDef.Get(type);
-        _reloading = false;
         _recoil = 0;
         _recoilAtStop = -1;
         ZoomLevel = 0;
@@ -155,17 +144,11 @@ public partial class Weapon : Node3D
         if (ActiveType != Def.Type)
             Equip(ActiveType);
 
-        if (s.AmmoInfinite) { _ammo[Def.Type] = Def.MagSize; _reloading = false; }
-
-        UpdateReload(t);
         ShotLog.RecordAim(t, Player.DirFromAngles(Player.Yaw, Player.Pitch));
 
         bool equipped = EquipProgress >= 1f;
 
-        if (captured && Input.IsActionJustPressed("reload"))
-            StartReload();
-
-        if (captured && Input.IsActionJustPressed("zoom") && Def.Zoom.Length > 0 && !_reloading && equipped)
+        if (captured && Input.IsActionJustPressed("zoom") && Def.Zoom.Length > 0 && equipped)
         {
             ZoomLevel = (ZoomLevel + 1) % (Def.Zoom.Length + 1);
             Sfx.Play("zoom", 0.7f);
@@ -174,16 +157,9 @@ public partial class Weapon : Node3D
         if (_blockFire && !Input.IsActionPressed("fire"))
             _blockFire = false;
 
-        // Pendant une recharge balle par balle, on peut tirer dès qu'il reste une balle.
-        bool reloadBlocks = _reloading && !(Def.ReloadPerRound > 0 && _ammo[Def.Type] > 0);
-        bool canFire = Session.CanPlay && captured && equipped && !reloadBlocks && !_blockFire;
+        // Munitions illimitées : pas de chargeur ni de recharge.
+        bool canFire = Session.CanPlay && captured && equipped && !_blockFire;
         bool justPressed = captured && !_blockFire && Input.IsActionJustPressed("fire");
-
-        if (justPressed && _ammo[Def.Type] == 0 && !_reloading && !s.AmmoInfinite)
-        {
-            Sfx.Play("empty", 0.8f);
-            StartReload();
-        }
 
         int burst = Zoomed ? Def.ZoomBurst : 0;
         if (burst <= 1) _burstLeft = 0;
@@ -201,13 +177,10 @@ public partial class Weapon : Node3D
                 }
                 if (_burstLeft > 0 && t >= _nextBurstShot)
                 {
-                    if (Shoot(t))
-                    {
-                        _burstLeft--;
-                        _nextBurstShot = t + 1.0 / Def.FireRate;
-                        if (_burstLeft == 0) _nextShot = _burstStart + burst / Def.ZoomFireRate;
-                    }
-                    else _burstLeft = 0;
+                    Shoot(t);
+                    _burstLeft--;
+                    _nextBurstShot = t + 1.0 / Def.FireRate;
+                    if (_burstLeft == 0) _nextShot = _burstStart + burst / Def.ZoomFireRate;
                 }
             }
             else if (Def.Auto)
@@ -219,14 +192,15 @@ public partial class Weapon : Node3D
                     int guard = 0;
                     while (t >= _nextShot && guard++ < 4)
                     {
-                        if (!Shoot(t)) break;
+                        Shoot(t);
                         _nextShot += 1.0 / CurrentFireRate();
                     }
                 }
             }
             else if (justPressed && t >= _nextShot)
             {
-                if (Shoot(t)) _nextShot = t + 1.0 / CurrentFireRate();
+                Shoot(t);
+                _nextShot = t + 1.0 / CurrentFireRate();
             }
         }
 
@@ -251,47 +225,13 @@ public partial class Weapon : Node3D
         UpdateTracers(t);
 
         _model.Visible = s.ViewModelVisible && !Scoped;
-        _model.UpdatePose(dt, EquipProgress, ReloadProgress, Zoomed && !Def.ScopeOverlay,
+        _model.UpdatePose(dt, EquipProgress, Zoomed && !Def.ScopeOverlay,
             Player.HorizontalSpeed, Player.Grounded);
     }
 
-    void UpdateReload(double t)
-    {
-        if (!_reloading) return;
-
-        if (Def.ReloadPerRound > 0)
-        {
-            while (_reloading && t >= _nextRoundT)
-            {
-                _ammo[Def.Type]++;
-                Sfx.Play("magin", 0.5f, 0.05f);
-                if (_ammo[Def.Type] >= Def.MagSize) _reloading = false;
-                else _nextRoundT += Def.ReloadPerRound;
-            }
-        }
-        else if (t >= _reloadEnd)
-        {
-            _reloading = false;
-            _ammo[Def.Type] = Def.MagSize;
-            Sfx.Play("magin", 0.8f);
-        }
-    }
-
-    bool Shoot(double t)
+    void Shoot(double t)
     {
         var s = Settings.I;
-        if (_reloading)
-        {
-            // Un tir interrompt une recharge balle par balle.
-            if (Def.ReloadPerRound > 0 && _ammo[Def.Type] > 0) _reloading = false;
-            else return false;
-        }
-        if (!s.AmmoInfinite)
-        {
-            if (_ammo[Def.Type] <= 0) { StartReload(); return false; }
-            _ammo[Def.Type]--;
-        }
-
         Stats.Begin();
 
         Vector2 rec = RecoilAt(_recoil) * s.RecoilScale;
@@ -372,16 +312,13 @@ public partial class Weapon : Node3D
         }
         else
         {
-            Stats.Streak = 0; // tir raté : la série repart au son 1
+            // Tir raté : la série repart au son 1 (sauf en Combat, où elle continue jusqu'à la fin de la manche).
+            if (s.Mode != TargetMode.Combat) Stats.Streak = 0;
         }
 
         _recoil += 1f;
         _recoilAtStop = -1;
         _lastShot = t;
-
-        if (!s.AmmoInfinite && _ammo[Def.Type] == 0)
-            StartReload();
-        return true;
     }
 
     public float CurrentSpread()
@@ -420,29 +357,6 @@ public partial class Weapon : Node3D
         float r = Mathf.Sqrt(_rng.Randf());
         float a = _rng.Randf() * Mathf.Tau;
         return new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
-    }
-
-    void StartReload()
-    {
-        int ammo = _ammo[Def.Type];
-        if (_reloading || Settings.I.AmmoInfinite || ammo >= Def.MagSize) return;
-
-        double t = GameClock.T;
-        _reloading = true;
-        ZoomLevel = 0;
-        _reloadStart = t;
-
-        if (Def.ReloadPerRound > 0)
-        {
-            _nextRoundT = t + Def.ReloadPerRound;
-            _reloadEnd = t + Def.ReloadPerRound * (Def.MagSize - ammo);
-        }
-        else
-        {
-            bool oneMissing = Def.ReloadOneLeft > 0 && ammo == Def.MagSize - 1;
-            _reloadEnd = t + (oneMissing ? Def.ReloadOneLeft : Def.ReloadTime);
-        }
-        Sfx.Play("magout", 0.8f);
     }
 
     public void SpawnTracer(Vector3 from, Vector3 to, double t)
@@ -531,9 +445,6 @@ public partial class Weapon : Node3D
 
     public void ResetState()
     {
-        foreach (var d in WeaponDef.All)
-            _ammo[d.Type] = d.MagSize;
-        _reloading = false;
         _recoil = 0;
         _recoilAtStop = -1;
         ZoomLevel = 0;
