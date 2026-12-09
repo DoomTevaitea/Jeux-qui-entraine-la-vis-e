@@ -10,3 +10,8 @@ sons/*.wav
 musique/*.mp3
 musique/*.ogg
 musique/*.wav
+
+# Export du jeu (zip pour la Release GitHub)
+build/
+*.import
+*.uid

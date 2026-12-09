@@ -6,7 +6,7 @@ $godot = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -F
 if (-not $godot) { Write-Error "Godot 4 .NET introuvable."; exit 1 }
 
 Set-Location $PSScriptRoot
-dotnet build -v q
+dotnet build AimTrainer.sln -v q
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 if ($Editeur) { & $godot --editor --path . } else { & $godot --path . }
