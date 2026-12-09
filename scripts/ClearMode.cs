@@ -30,7 +30,6 @@ public partial class ClearMode : Node3D
     // Bots mobiles.
     const float FaceCos = 0.94f;         // le joueur regarde le bot à moins de ~20° : vrai face à face
     const float RushRange = 10f;         // distance où un bot caché peut décider de rusher
-    const float RushChance = 0.35f;
     const float RushStop = 3f;           // à cette distance il arrête d'avancer et ne fait que se décaler
     const float BotRadius = 0.35f;
     const float CrouchDrop = 0.45f;      // de combien la tête descend accroupi
@@ -377,7 +376,7 @@ public partial class ClearMode : Node3D
         if (!b.RushRolled && !los && flatDist < RushRange)
         {
             b.RushRolled = true;
-            if (_rng.Randf() < RushChance) { b.Move = BotMove.Rush; b.Aware = true; }
+            if (_rng.Randf() < Settings.I.BotRushChance) { b.Move = BotMove.Rush; b.Aware = true; }
         }
         if (b.Move == BotMove.Hold && faced) b.Move = BotMove.Strafe;
         if (b.Move == BotMove.Rush && flatDist < RushStop) b.Move = BotMove.Strafe;
@@ -466,18 +465,18 @@ public partial class ClearMode : Node3D
                 if (b.SeenAt < 0) b.SeenAt = t;
                 b.Aware = true;
 
-                if (t - b.SeenAt >= s.BotReaction && t >= b.NextShot)
+                if (t - b.SeenAt >= s.EffBotReaction && t >= b.NextShot)
                 {
                     BotShoot(b, botEye, dir, dist);
                     // En courant il tire moins souvent qu'à l'arrêt.
                     bool running = b.Move != BotMove.Hold && !b.Stopped;
-                    b.NextShot = t + (running ? 2.0 : 1.0) / Mathf.Max(0.5f, s.BotFireRate);
+                    b.NextShot = t + (running ? 2.0 : 1.0) / Mathf.Max(0.5f, s.EffBotFireRate);
                 }
             }
             else
             {
                 b.SeenAt = -1;
-                if (b.Aware && !los) b.NextShot = t + s.BotReaction; // repeek : il doit re-réagir
+                if (b.Aware && !los) b.NextShot = t + s.EffBotReaction; // repeek : il doit re-réagir
             }
 
             if (s.BotsMove && live)
@@ -517,10 +516,10 @@ public partial class ClearMode : Node3D
         Sfx.Play("shot_FusilLourd", s.VolumeShots * Mathf.Clamp(1.2f - dist / 40f, 0.25f, 1f), 0.05f);
 
         // Précision du bot : baisse si tu bouges vite et avec la distance.
-        float p = s.BotAccuracy;
+        float p = s.EffBotAccuracy;
         if (Player.HorizontalSpeed > s.AccurateSpeed) p *= 0.6f;
         if (!Player.Grounded) p *= 0.6f;
-        float headChance = s.BotHeadshotChance;
+        float headChance = s.EffBotHeadshot;
         if (b.Move != BotMove.Hold)
         {
             if (b.Stopped)

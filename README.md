@@ -86,6 +86,9 @@ moyenne sur 5 parties, ligne du record) et la liste des dernières parties. Entr
 
 Munitions illimitées dans tous les modes : pas de rechargement.
 
+Quand la fenêtre passe en arrière-plan (alt-tab, réduite), le jeu se met en pause (menu ouvert en partie)
+et tout le son est coupé ; la musique reprend au même endroit au retour.
+
 ## Combat (20 bots)
 
 Map tirée du plan dessiné `maps/taupe.png` (site de gauche) : tu pars du couloir d'attaque, tu traverses
@@ -107,6 +110,10 @@ Les bots sont toujours tournés vers toi.
   - quand tu t'approches d'un bot caché (moins de 10 m), il a 35 % de chances de te rusher :
     il avance vers toi en se décalant en travers de ton viseur, puis fait des A-D une fois à 3 m.
 - Victoire quand les 20 sont morts (bonus de score si tu vas vite), défaite si tu meurs.
+- Difficulté **Facile / Normal / Difficile** (page Combat ou Échap → Bots). Elle multiplie les réglages des bots :
+  Facile = réaction ×1,6, précision ×0,6, headshot ×0,4, cadence ×0,7, 20 % de rush ;
+  Difficile = réaction ×0,6, précision ×1,4, headshot ×1,8, cadence ×1,25, 50 % de rush.
+  Chaque difficulté a ses propres records et sa courbe (Normal garde les anciens).
 - Réglages dans Échap → Bots : temps de réaction, précision, chance de headshot, cadence.
 
 ## Parties chronométrées

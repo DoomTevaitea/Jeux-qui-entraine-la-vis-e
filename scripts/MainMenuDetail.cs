@@ -62,6 +62,33 @@ public partial class MainMenu
         left.AddChild(grid);
         if (combat)
         {
+            // Difficulté : chaque niveau a ses propres records et sa courbe.
+            var diffRow = new HBoxContainer();
+            diffRow.AddThemeConstantOverride("separation", 6);
+            diffRow.AddChild(Label("Difficulté :", 16, HorizontalAlignment.Left));
+            foreach (BotDifficulty d in System.Enum.GetValues<BotDifficulty>())
+            {
+                var b = new Button
+                {
+                    Text = d.ToString(),
+                    ToggleMode = true,
+                    ButtonPressed = Settings.I.BotDifficulty == d,
+                    FocusMode = Control.FocusModeEnum.None,
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    CustomMinimumSize = new Vector2(0, 34),
+                };
+                var level = d;
+                b.Pressed += () =>
+                {
+                    Settings.I.BotDifficulty = level;
+                    Settings.Save();
+                    Refresh();
+                };
+                diffRow.AddChild(b);
+            }
+            left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+            left.AddChild(diffRow);
+
             // Option du combat : les bots mobiles peuvent s'accroupir ou non.
             var crouch = new CheckButton
             {
@@ -104,7 +131,7 @@ public partial class MainMenu
             var hist = History.Get(key);
             int best = Mathf.Max(Session.GetBest(key), hist.Count > 0 ? hist.Max(h => h.Score) : 0);
 
-            right.AddChild(SectionTitle(combat ? "PROGRESSION" : $"PROGRESSION  ({Settings.I.RunDuration:0} s)"));
+            right.AddChild(SectionTitle(combat ? $"PROGRESSION  ({Settings.I.BotDifficulty})" : $"PROGRESSION  ({Settings.I.RunDuration:0} s)"));
             var summary = new HBoxContainer();
             summary.AddThemeConstantOverride("separation", 30);
             summary.AddChild(StatBlock("Record", best > 0 ? best.ToString("N0") : "—", new Color(1f, 0.82f, 0.25f)));
@@ -182,7 +209,7 @@ public partial class MainMenu
         {
             RunDuration = cur.RunDuration, PassageSpeed = cur.PassageSpeed,
             BotReaction = cur.BotReaction, BotAccuracy = cur.BotAccuracy,
-            BotHeadshotChance = cur.BotHeadshotChance, BotFireRate = cur.BotFireRate,
+            BotHeadshotChance = cur.BotHeadshotChance, BotFireRate = cur.BotFireRate, BotDifficulty = cur.BotDifficulty,
         };
         sc.Apply(t);
         var p = new List<(string, string)>();
@@ -191,10 +218,12 @@ public partial class MainMenu
         {
             p.Add(("Bots", ClearMode.BotCount.ToString()));
             p.Add(("Mouvement", t.BotsMove ? "Mobiles (A-D, arrêts, rush)" : "Immobiles"));
-            p.Add(("Réaction des bots", $"{t.BotReaction * 1000:0} ms"));
-            p.Add(("Précision des bots", $"{t.BotAccuracy * 100:0} %"));
-            p.Add(("Chance de headshot", $"{t.BotHeadshotChance * 100:0} %"));
-            p.Add(("Cadence des bots", $"{t.BotFireRate:0.#} tirs/s"));
+            p.Add(("Difficulté", t.BotDifficulty.ToString()));
+            p.Add(("Réaction des bots", $"{t.EffBotReaction * 1000:0} ms"));
+            p.Add(("Précision des bots", $"{t.EffBotAccuracy * 100:0} %"));
+            p.Add(("Chance de headshot", $"{t.EffBotHeadshot * 100:0} %"));
+            p.Add(("Cadence des bots", $"{t.EffBotFireRate:0.#} tirs/s"));
+            if (t.BotsMove) p.Add(("Chance de rush", $"{t.BotRushChance * 100:0} %"));
             p.Add(("Tes PV", Player.MaxHealth.ToString()));
             return p;
         }

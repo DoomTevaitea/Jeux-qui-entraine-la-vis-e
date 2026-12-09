@@ -273,10 +273,22 @@ void fragment() {
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut && _menu != null && !_menu.Visible && !_main.Visible)
+        if (what == NotificationApplicationFocusOut && _menu != null)
         {
-            if (_buy.Visible) CloseBuy();
-            OpenMenu();
+            // En partie : on ouvre le menu (le jeu se met en pause).
+            if (!_menu.Visible && !_main.Visible && Session.State != RunState.Finished)
+            {
+                if (_buy.Visible) CloseBuy();
+                OpenMenu();
+            }
+            // Partout : plus aucun son tant que la fenêtre n'est pas au premier plan.
+            Music.SetBackground(true);
+            AudioServer.SetBusMute(0, true);
+        }
+        else if (what == NotificationApplicationFocusIn && _menu != null)
+        {
+            Music.SetBackground(false);
+            AudioServer.SetBusMute(0, false);
         }
     }
 

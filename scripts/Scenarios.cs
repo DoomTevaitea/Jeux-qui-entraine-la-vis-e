@@ -214,12 +214,16 @@ public static class Scenarios
     {
         if (Current != null) return RecordKeyFor(Current);
         var s = Settings.I;
-        return s.Mode == TargetMode.Combat ? $"Libre_Combat_{s.BotsMove}" : $"Libre_{s.Mode}_{s.RunDuration:0}";
+        return s.Mode == TargetMode.Combat ? $"Libre_Combat_{s.BotsMove}{DiffSuffix()}" : $"Libre_{s.Mode}_{s.RunDuration:0}";
     }
 
     /// <summary>Le mode Combat n'a pas de durée : un seul record par sous-mode.</summary>
     public static string RecordKeyFor(ScenarioDef sc) =>
-        sc.Group == ScenarioGroup.Combat ? sc.Id.ToString() : $"{sc.Id}_{Settings.I.RunDuration:0}";
+        sc.Group == ScenarioGroup.Combat ? sc.Id + DiffSuffix() : $"{sc.Id}_{Settings.I.RunDuration:0}";
+
+    /// <summary>Records séparés par difficulté (Normal garde les anciens records).</summary>
+    static string DiffSuffix() =>
+        Settings.I.BotDifficulty == BotDifficulty.Normal ? "" : "_" + Settings.I.BotDifficulty;
 
     public static string CurrentLabel() =>
         Current != null ? $"{GroupTitle(Current.Group)} • {Current.Name}" : TargetModes.Label(Settings.I.Mode);

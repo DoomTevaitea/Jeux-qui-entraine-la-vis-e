@@ -52,6 +52,17 @@ public partial class Music : Node
         I._fadeSpeed = Mathf.Max(0.1f, fadeInSpeed);
         I.ApplyVolume();
         I._player.Play();
+        I._player.StreamPaused = I._background;
+    }
+
+    bool _background;
+
+    /// <summary>Jeu en arrière-plan : la musique se met en pause (et reprend au même endroit).</summary>
+    public static void SetBackground(bool on)
+    {
+        if (I == null) return;
+        I._background = on;
+        I._player.StreamPaused = on;
     }
 
     /// <summary>Baisse le son progressivement puis arrête la musique.</summary>

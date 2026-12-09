@@ -48,6 +48,9 @@ public enum CrosshairColor { Vert, Cyan, Jaune, Blanc, Rouge, Magenta }
 /// <summary>
 /// Tous les réglages du jeu. Le menu est généré automatiquement à partir des attributs [Setting].
 /// </summary>
+/// <summary>Difficulté du mode Combat.</summary>
+public enum BotDifficulty { Facile, Normal, Difficile }
+
 public class Settings
 {
     public static Settings I = new();
@@ -264,6 +267,9 @@ public class Settings
     [Setting("Bots", "Les bots mobiles peuvent s'accroupir")]
     public bool BotsCrouch = true;
 
+    [Setting("Bots", "Difficulté (multiplie les réglages ci-dessous)")]
+    public BotDifficulty BotDifficulty = BotDifficulty.Normal;
+
     [Setting("Bots", "Temps de réaction (s)", 0.1, 1.5, 0.05)]
     public float BotReaction = 0.35f;
 
@@ -280,6 +286,19 @@ public class Settings
     public float RunDuration = 60f;
 
     // ---------- Calculs ----------
+    // Réglages des bots après la difficulté : Normal = les valeurs telles quelles.
+    float Diff(float easy, float hard) =>
+        BotDifficulty == BotDifficulty.Facile ? easy : BotDifficulty == BotDifficulty.Difficile ? hard : 1f;
+    public float EffBotReaction => BotReaction * Diff(1.6f, 0.6f);
+    public float EffBotAccuracy => Mathf.Min(1f, BotAccuracy * Diff(0.6f, 1.4f));
+    public float EffBotHeadshot => Mathf.Min(1f, BotHeadshotChance * Diff(0.4f, 1.8f));
+    public float EffBotFireRate => BotFireRate * Diff(0.7f, 1.25f);
+    public float BotRushChance => BotDifficulty switch
+    {
+        BotDifficulty.Facile => 0.2f,
+        BotDifficulty.Difficile => 0.5f,
+        _ => 0.35f,
+    };
     public int EDpi => Mathf.RoundToInt(Sensitivity * Dpi);
 
     public float CmPer360 =>
