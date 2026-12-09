@@ -58,20 +58,20 @@ public partial class ClearMode : Node3D
     static readonly Spot[] Spots =
     {
         // Angles proches en entrant sur le site
-        S(-16.5f, -13.5f),   // coin à gauche de l'entrée
-        S(-3f, -16.3f),      // derrière la caisse à droite de l'entrée
-        S(6.5f, -13.5f),     // coin au fond à droite
+        S(-12.5f, -7.5f),   // coin à gauche de l'entrée
+        S(1f, -10.3f),      // derrière la caisse à droite de l'entrée
+        S(10.5f, -7.5f),     // coin au fond à droite
         // Milieu du site
-        S(-4f, -24.2f), S(-6.4f, -22f),  // derrière la double caisse
-        S(1f, -20f),         // derrière le muret
-        S(-10f, -25.4f),     // derrière le pilier
-        S(0f, -26.3f),       // derrière la petite caisse
+        S(0f, -18.2f), S(-2.4f, -16f),  // derrière la double caisse
+        S(5f, -14f),         // derrière le muret
+        S(-6f, -19.4f),     // derrière le pilier
+        S(4f, -20.3f),       // derrière la petite caisse
         // Fond du site
-        S(-16.5f, -30.5f), S(-14f, -28.6f),
+        S(-12.5f, -24.5f), S(-10f, -22.6f),
         // Passerelle (en hauteur)
-        S(-8f, -30.5f, PlatY), S(0f, -30.5f, PlatY), S(6f, -30.5f, PlatY),
+        S(-4f, -24.5f, PlatY), S(4f, -24.5f, PlatY), S(10f, -24.5f, PlatY),
         // Petite salle (à gauche du site)
-        S(-22.5f, -27f), S(-22.5f, -23f),
+        S(-18.5f, -21f), S(-18.5f, -17f),
     };
 
     public override void _Ready()
@@ -189,44 +189,44 @@ public partial class ClearMode : Node3D
         WallX(2, 6, 4);
         WallX(-3, 3, 7);
 
-        // ----- Couloir coudé : nord (x -2..2, z -8..4) puis ouest (x -12..-2, z -8..-4).
-        WallZ(-4, 4, -2);
-        WallZ(-8, 4, 2);
-        WallX(-12, -2, -4);
-        WallZ(-8, -4, -12);
-        WallX(-8, 2, -8);
+        // ----- Couloir coudé court : nord (x -2..2, z -2..4) puis ouest (x -8..-2, z -2..2).
+        WallZ(2, 4, -2);
+        WallZ(-2, 4, 2);
+        WallX(-8, -2, 2);
+        WallZ(-2, 2, -8);
+        WallX(-4, 2, -2);
 
-        // ----- Entrée du site (x -12..-8, z -12..-8), elle débouche dans le coin sud-ouest.
-        WallZ(-12, -8, -12);
-        WallZ(-12, -8, -8);
+        // ----- Entrée du site (x -8..-4, z -6..-2), elle débouche dans le coin sud-ouest.
+        WallZ(-6, -2, -8);
+        WallZ(-6, -2, -4);
 
-        // ----- Site (x -18..8, z -32..-12).
-        WallX(-18, -12, -12);
-        WallX(-8, 8, -12);
-        WallX(-18, 8, -32);
-        WallZ(-32, -12, 8);
-        LineZ(-18, -32, -12, (-27f, -23f));          // porte vers la petite salle
+        // ----- Site (x -14..12, z -26..-6).
+        WallX(-14, -8, -6);
+        WallX(-4, 12, -6);
+        WallX(-14, 12, -26);
+        WallZ(-26, -6, 12);
+        LineZ(-14, -26, -6, (-21f, -17f));           // porte vers la petite salle
 
-        // ----- Petite salle (x -24..-18, z -28..-22), accessible seulement depuis le site.
-        WallX(-24, -18, -28);
-        WallX(-24, -18, -22);
-        WallZ(-28, -22, -24);
+        // ----- Petite salle (x -20..-14, z -22..-16), accessible seulement depuis le site.
+        WallX(-20, -14, -22);
+        WallX(-20, -14, -16);
+        WallZ(-22, -16, -20);
 
-        // ----- Passerelle au fond (x -10..8, z -32..-27) avec rebord et rampe à droite.
-        Block(new Vector3(-10, 0, -32), new Vector3(8, PlatY, -27), _platMat);
-        Block(new Vector3(-10, PlatY, -27.3f), new Vector3(4, PlatY + 1f, -27), _wallMat);
-        BuildRamp(new Vector3(6, 0, -20), new Vector3(6, PlatY + 0.1f, -27), 4f);
+        // ----- Passerelle au fond (x -6..12, z -26..-21) avec rebord et rampe à droite.
+        Block(new Vector3(-6, 0, -26), new Vector3(12, PlatY, -21), _platMat);
+        Block(new Vector3(-6, PlatY, -21.3f), new Vector3(8, PlatY + 1f, -21), _wallMat);
+        BuildRamp(new Vector3(10, 0, -14), new Vector3(10, PlatY + 0.1f, -21), 4f);
 
         // ----- Couverts du site.
-        Box(-4, -22, 2.2f, 2f);                       // double caisse
-        Box(-4.3f, -22.3f, 1.2f, 1f, 2f);
-        Box(-4, -15, 1.2f, 1.2f);                     // caisse juste à droite de l'entrée
-        Box(4, -15, 1.4f, 1.4f);
-        Box(-14, -27, 1.4f, 1.4f);
-        Box(0, -25, 1.2f, 1.2f);
-        Block(new Vector3(-1, 0, -19.3f), new Vector3(3, 1.1f, -18.7f), _wallMat);              // muret
-        Block(new Vector3(-10.6f, 0, -24.6f), new Vector3(-9.4f, Wh, -23.4f), _wallMat);         // pilier
-        Box(-22.5f, -25, 1.2f, 1.2f);                 // caisse dans la petite salle
+        Box(0, -16, 2.2f, 2f);                        // double caisse
+        Box(-0.3f, -16.3f, 1.2f, 1f, 2f);
+        Box(0, -9, 1.2f, 1.2f);                       // caisse juste à droite de l'entrée
+        Box(8, -9, 1.4f, 1.4f);
+        Box(-10, -21, 1.4f, 1.4f);
+        Box(4, -19, 1.2f, 1.2f);
+        Block(new Vector3(3, 0, -13.3f), new Vector3(7, 1.1f, -12.7f), _wallMat);               // muret
+        Block(new Vector3(-6.6f, 0, -18.6f), new Vector3(-5.4f, Wh, -17.4f), _wallMat);          // pilier
+        Box(-18.5f, -19, 1.2f, 1.2f);                 // caisse dans la petite salle
     }
 
     void BuildRamp(Vector3 low, Vector3 high, float width)
@@ -260,6 +260,7 @@ public partial class ClearMode : Node3D
             Blocks.Add((new Vector3(low.X - hw, 0, z0), new Vector3(low.X + hw, top, z1)));
         }
     }
+
 
 
 

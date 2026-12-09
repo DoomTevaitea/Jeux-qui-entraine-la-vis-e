@@ -133,7 +133,7 @@ public partial class Hud : CanvasLayer
         _countdown.AddThemeColorOverride("font_color", new Color(0.3f, 0.9f, 1f));
         _hp = Ui.MakeLabel(_root, new Vector4(0, 1, 0, 1), new Vector4(24, -100, 400, -44), HorizontalAlignment.Left, 40);
         _hint = Ui.MakeLabel(_root, new Vector4(0, 1, 0, 1), new Vector4(16, -36, 1000, -10), HorizontalAlignment.Left, 14);
-        _hint.Text = "Échap : réglages   |   Retour arrière : rejouer   |   B : menu des armes   |   1 / 2 / molette : principale / secondaire   |   Clic droit : zoom   |   R : recharger";
+        _hint.Text = "Échap : réglages   |   Retour arrière : rejouer   |   B : menu des armes   |   1 / 2 / molette : principale / secondaire   |   Clic droit : zoom";
         _hint.Modulate = new Color(1, 1, 1, 0.6f);
     }
 

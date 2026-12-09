@@ -144,8 +144,6 @@ public class Settings
     [Setting("Arme", "Arme secondaire (touche 2)")]
     public WeaponType Secondary = WeaponType.Pistolet;
 
-    [Setting("Arme", "Munitions illimitées")]
-    public bool InfiniteAmmo = false;
 
     [Setting("Arme", "Vitesse max pour rester précis (m/s)", 0, 10, 0.05)]
     public float AccurateSpeed = 1.4f;
@@ -248,8 +246,8 @@ public class Settings
     [Setting("Cibles", "Situations : pause entre 2 passages max (s)", 0.2, 4, 0.1)]
     public float PassageDelay = 0.7f;
 
-    /// <summary>Munitions infinies : réglage, ou imposé par le mode Passage.</summary>
-    public bool AmmoInfinite => InfiniteAmmo || Mode == TargetMode.Passage;
+    /// <summary>Munitions infinies dans tous les modes (pas de rechargement).</summary>
+    public bool AmmoInfinite => true;
 
     public bool ViewModelVisible => ShowViewModel;
 

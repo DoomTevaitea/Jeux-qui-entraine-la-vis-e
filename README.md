@@ -64,11 +64,13 @@ Au lancement, le menu propose 3 grands modes et leurs sous-modes (record affich�
 |---|---|
 | **Flick** | Précision (petites boules, loin), Vitesse (3 boules proches, grand angle) |
 | **Click** | Ligne de tête (mur, immobile), Micro-ajustements (boules près du viseur), Réflexes (boules qui disparaissent en 0,9 s) |
-| **Situations** (sans chrono) | Aléatoire, Face, Angle gauche, Angle droit, En hauteur, Hauteur en biais, Longue distance, Proche : des silhouettes traversent une ouverture entre 2 murs, vitesse Marche / Course / Mélange, déplacement libre, munitions infinies |
+| **Situations** (sans chrono) | Aléatoire, Face, Angle gauche, Angle droit, En hauteur, Hauteur en biais, Longue distance, Proche : des silhouettes traversent une ouverture entre 2 murs, vitesse Marche / Course / Mélange, déplacement libre |
 | **Tracking** | Strafe (10 balles), Strafe rapide (15 balles), Multi-cibles (3 boules de 6 balles) |
 
 La durée (30 / 60 / 90 / 120 s) se choisit en haut du menu. On revient au menu avec Échap → « Menu principal »
 ou depuis l'écran de fin. Les sous-modes se règlent dans `scripts/Scenarios.cs`.
+
+Munitions illimitées dans tous les modes : pas de rechargement.
 
 ## Combat (10 bots)
 
@@ -115,7 +117,7 @@ Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
 
 - **Sensibilité** : même formule que le jeu (sensi × 0,07° par count). Le menu affiche l'eDPI et les cm/360°.
 - **Déplacement** : vitesses, accélération, décélération et contre-strafe en m/s et m/s².
-- **Arme** : arme équipée, munitions illimitées, multiplicateurs d'imprécision et de recul,
+- **Arme** : arme équipée, multiplicateurs d'imprécision et de recul,
   part du recul visible à la caméra, sensi en zoom, affichage de l'arme et des impacts.
 - **Son** : volume général, des tirs et des hits, son de hit, bruits de pas.
 - **Cibles** : taille, nombre, points de vie, durée de vie, distance, angle, hauteur, vitesse, durée de session.
