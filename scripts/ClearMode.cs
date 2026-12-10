@@ -36,7 +36,9 @@ public partial class ClearMode : Node3D
     const float CrouchChance = 0.35f;    // chance de s'accroupir à un arrêt
     // Tir façon radiant : à l'arrêt il est précis et vise la tête, en courant il arrose.
     const float StopAccuracyMult = 2.4f, StopHeadMult = 4f, MaxStopHead = 0.75f;
-    const float MovingAccuracyMult = 0.3f;
+    // En se déplaçant (plus vite que la vitesse de tir précis, comme toi) les balles partent n'importe où.
+    const float MovingAccuracyMult = 0.1f;
+    const float StepLength = 1.9f;       // distance entre deux bruits de pas (comme le joueur)
 
     /// <summary>Hold = tient un angle, Strafe = duel en A-D, Rush = fonce sur toi,
     /// Flank = va te prendre de côté, Investigate = va voir un bruit, Reposition = change d'angle.</summary>
@@ -64,6 +66,9 @@ public partial class ClearMode : Node3D
         public double SeenAt = -1, NextShot, NextTurn, FlashUntil;
         public bool Los;
         public double NextLos;
+        public Node3D Rig;                // arme, mains et bras
+        public Vector3 PrevPos;
+        public float Speed, StepDist;     // vitesse réelle (précision) et bruits de pas
 
         // Intelligence (BotBrain.cs).
         public float DefaultYaw;          // angle tenu quand il ne sait pas où tu es
@@ -91,9 +96,11 @@ public partial class ClearMode : Node3D
 
     Node3D _mapRoot;
     readonly RandomNumberGenerator _rng = new();
-    StandardMaterial3D _wallMat, _boxMat, _plantMat, _botMat, _botHurt, _visorMat, _flashMat;
+    StandardMaterial3D _wallMat, _boxMat, _plantMat, _botMat, _botHurt, _visorMat, _flashMat, _gunMat, _gloveMat;
     CapsuleMesh _bodyMesh;
-    SphereMesh _headMesh;
+    SphereMesh _headMesh, _handMesh;
+    BoxMesh _gunMesh, _magMesh;
+    CylinderMesh _barrelMesh, _armMesh;
 
     // Cachettes possibles (pieds du bot), tirées au hasard à chaque partie.
     static Spot S(float x, float z, float y = 0) => new(new Vector3(x, y, z));
@@ -121,6 +128,53 @@ public partial class ClearMode : Node3D
         };
         _bodyMesh = new CapsuleMesh { Radius = BodyRadius, Height = (BodyY1 - BodyY0) + BodyRadius * 2f };
         _headMesh = new SphereMesh { Radius = HeadRadius, Height = HeadRadius * 2f };
+
+        // Arme et mains, volontairement simples.
+        _gunMat = Mat(new Color(0.11f, 0.11f, 0.12f));
+        _gloveMat = Mat(new Color(0.3f, 0.26f, 0.24f));
+        _gunMesh = new BoxMesh { Size = new Vector3(0.06f, 0.1f, 0.34f) };
+        _magMesh = new BoxMesh { Size = new Vector3(0.04f, 0.12f, 0.06f) };
+        _barrelMesh = new CylinderMesh { TopRadius = 0.014f, BottomRadius = 0.014f, Height = 0.09f, RadialSegments = 6, Rings = 1 };
+        _handMesh = new SphereMesh { Radius = 0.045f, Height = 0.09f, RadialSegments = 8, Rings = 4 };
+        _armMesh = new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.045f, Height = 1f, RadialSegments = 8, Rings = 1 };
+    }
+
+    MeshInstance3D Part(Node3D parent, Mesh mesh, Material mat, Vector3 pos)
+    {
+        var m = new MeshInstance3D { Mesh = mesh, MaterialOverride = mat, Position = pos };
+        parent.AddChild(m);
+        return m;
+    }
+
+    /// <summary>Bras : cylindre tendu de l'épaule a à la main b.</summary>
+    void Limb(Node3D parent, Vector3 a, Vector3 b)
+    {
+        Vector3 d = b - a, up = d.Normalized();
+        Vector3 x = up.Cross(Vector3.Forward);
+        if (x.LengthSquared() < 1e-4f) x = up.Cross(Vector3.Right);
+        x = x.Normalized();
+        Vector3 z = x.Cross(up);
+        parent.AddChild(new MeshInstance3D
+        {
+            Mesh = _armMesh,
+            MaterialOverride = _gloveMat,
+            Transform = new Transform3D(new Basis(x, up * d.Length(), z), (a + b) / 2f),
+        });
+    }
+
+    /// <summary>Arme tenue à deux mains devant le torse (le bot regarde vers -Z).</summary>
+    Node3D BuildRig()
+    {
+        var rig = new Node3D();
+        Part(rig, _gunMesh, _gunMat, new Vector3(0.12f, 1.33f, -0.42f));
+        Part(rig, _magMesh, _gunMat, new Vector3(0.12f, 1.23f, -0.46f));
+        Part(rig, _barrelMesh, _gunMat, new Vector3(0.12f, 1.35f, -0.63f)).Rotation = new Vector3(Mathf.Pi / 2f, 0, 0);
+        Vector3 rightHand = new(0.13f, 1.27f, -0.3f), leftHand = new(0.1f, 1.3f, -0.54f);
+        Part(rig, _handMesh, _gloveMat, rightHand);
+        Part(rig, _handMesh, _gloveMat, leftHand);
+        Limb(rig, new Vector3(0.2f, 1.42f, -0.06f), rightHand);
+        Limb(rig, new Vector3(-0.19f, 1.42f, -0.06f), leftHand);
+        return rig;
     }
 
     static StandardMaterial3D Mat(Color c) => new() { AlbedoColor = c, Roughness = 0.9f };
@@ -252,11 +306,13 @@ public partial class ClearMode : Node3D
             MaterialOverride = _visorMat,
             Position = new Vector3(0, HeadY + 0.02f, -HeadRadius + 0.01f),
         });
+        b.Node.AddChild(b.Rig = BuildRig());
+        b.PrevPos = b.Pos;
         b.Flash = new MeshInstance3D
         {
             Mesh = new SphereMesh { Radius = 0.07f, Height = 0.14f },
             MaterialOverride = _flashMat,
-            Position = new Vector3(0.18f, 1.35f, -0.45f),
+            Position = new Vector3(0.12f, 1.35f, -0.7f),
             Visible = false,
         };
         b.Node.AddChild(b.Flash);
@@ -420,7 +476,8 @@ public partial class ClearMode : Node3D
         b.Body.Position = new Vector3(0, (BodyY0 + BodyY1 - drop) / 2f, 0);
         b.Head.Position = new Vector3(0, HeadY - drop, 0);
         b.Visor.Position = new Vector3(0, HeadY + 0.02f - drop, -HeadRadius + 0.01f);
-        b.Flash.Position = new Vector3(0.18f, 1.35f - drop, -0.45f);
+        b.Flash.Position = new Vector3(0.12f, 1.35f - drop, -0.7f);
+        b.Rig.Position = new Vector3(0, -drop, 0);
     }
 
     public override void _Process(double delta)
@@ -515,6 +572,21 @@ public partial class ClearMode : Node3D
                 b.Pos = b.Home + b.Side * b.Off;
             }
 
+            // Vitesse réelle : sert à la précision, et aux bruits de pas quand il court (marcher reste silencieux).
+            float moved = ((b.Pos - b.PrevPos) with { Y = 0 }).Length();
+            b.PrevPos = b.Pos;
+            b.Speed = dt > 0 ? moved / dt : 0f;
+            if (live && b.Speed > s.WalkSpeed + 0.2f && moved < 1f)
+            {
+                b.StepDist += moved;
+                if (b.StepDist >= StepLength)
+                {
+                    b.StepDist = 0;
+                    Sfx.PlayStepAt(b.Pos + Vector3.Up * 0.1f, 1f);
+                }
+            }
+            else if (b.Speed < 0.5f) b.StepDist = 1.2f;   // le premier pas arrive vite quand il repart
+
             UpdateCrouch(b, dt);
             b.Node.Position = b.Pos;
             b.Node.Rotation = new Vector3(0, b.Yaw, 0);
@@ -534,19 +606,17 @@ public partial class ClearMode : Node3D
         if (Player.HorizontalSpeed > s.AccurateSpeed) p *= 0.6f;
         if (!Player.Grounded) p *= 0.6f;
         float headChance = s.EffBotHeadshot;
-        if (b.Move != BotMove.Hold)
+        if (b.Speed > s.AccurateSpeed)
         {
-            if (b.Stopped)
-            {
-                // Arrêt net : il vise la tête.
-                p = Mathf.Min(0.95f, p * StopAccuracyMult);
-                headChance = Mathf.Min(MaxStopHead, headChance * StopHeadMult);
-            }
-            else
-            {
-                p *= MovingAccuracyMult;   // tir en courant : imprécis
-                headChance = 0f;
-            }
+            // Il se déplace : comme toi, ses balles partent à côté et jamais à la tête.
+            p *= MovingAccuracyMult;
+            headChance = 0f;
+        }
+        else if (b.Move != BotMove.Hold && b.Stopped)
+        {
+            // Arrêt net (counter-strafe) : il vise la tête.
+            p = Mathf.Min(0.95f, p * StopAccuracyMult);
+            headChance = Mathf.Min(MaxStopHead, headChance * StopHeadMult);
         }
         p *= Mathf.Clamp(1.15f - dist / 45f, 0.4f, 1f);
 

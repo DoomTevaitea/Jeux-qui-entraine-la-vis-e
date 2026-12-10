@@ -110,11 +110,17 @@ Les bots sont toujours tournés vers toi.
     contournent murs et caisses, changent parfois d'angle après un duel, vont voir un bruit en marchant
     et font des fake peeks (une épaule qui sort puis se remet à l'abri).
 - Les bots meurent en 1 balle dans la tête ou 4 dans le corps.
+- Ils tiennent une arme à deux mains (modèle volontairement simple : arme, mains, bras).
+- **Tu entends leurs pas quand ils courent**, en 3D (direction et distance), avec les mêmes règles que toi :
+  un bot qui marche ou qui est à l'arrêt ne fait pas de bruit.
+- **Précision comme toi** : un bot qui se déplace (plus vite que la vitesse de tir précis) tire presque
+  toujours à côté et jamais à la tête ; il n'est précis qu'à l'arrêt.
+  Mesuré : environ 2 % de touches en courant, plus de 90 % sur un arrêt net à courte distance.
 - **Bots immobiles** ou **Bots mobiles**. En mobile :
   - au repos, ils se décalent de leur angle en marchant ou en courant ;
   - quand tu les regardes vraiment en face, ils font des A-D en courant, avec des arrêts nets
     (parfois accroupis). À l'arrêt ils sont très précis et visent la tête ; en courant ils arrosent
-    (peu précis, jamais la tête) ; l'interrupteur « Bots accroupis » de la page Combat (ou Échap → Bots)
+    (presque jamais touché, jamais la tête) ; l'interrupteur « Bots accroupis » de la page Combat (ou Échap → Bots)
     retire l'accroupi ;
   - quand tu t'approches d'un bot caché (moins de 10 m), il a 35 % de chances de te rusher :
     il avance vers toi en se décalant en travers de ton viseur, puis fait des A-D une fois à 3 m.

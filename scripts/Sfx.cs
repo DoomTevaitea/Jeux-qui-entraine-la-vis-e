@@ -13,6 +13,8 @@ public partial class Sfx : Node
 
     const int Rate = 44100;
     readonly Dictionary<string, AudioStreamPlayer> _players = new();
+    readonly List<AudioStreamPlayer3D> _steps3D = new();   // pas des bots, placés dans le monde
+    int _nextStep3D;
     readonly RandomNumberGenerator _rng = new();
 
     public override void _Ready()
@@ -26,7 +28,21 @@ public partial class Sfx : Node
         Add("hit", Tone(new[] { 2400f, 3600f }, 0.07f, 0.018f, 0.45f), 4);
         Add("kill", Kill(), 3);
         Add("hurt", Thud(0.2f, 0.05f, 140f, 0.25f, 0.9f, 31), 3);
-        Add("step", Thud(0.13f, 0.035f, 85f, 0.08f, 0.55f, 11), 3);
+        var step = ToWav(Thud(0.13f, 0.035f, 85f, 0.08f, 0.55f, 11));
+        AddStream("step", step, 3);
+        // Pas des bots : son en 3D, on entend de quel côté et à quelle distance ils courent.
+        for (int k = 0; k < 8; k++)
+        {
+            var p = new AudioStreamPlayer3D
+            {
+                Stream = step,
+                UnitSize = 5f,
+                MaxDistance = 45f,
+                AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
+            };
+            AddChild(p);
+            _steps3D.Add(p);
+        }
         Add("land", Thud(0.22f, 0.06f, 65f, 0.06f, 0.8f, 12), 2);
         Add("equip", Clicks(new[] { 0f, 0.09f, 0.16f }, 0.25f, 0.35f, 24), 1);
         Add("zoom", Clicks(new[] { 0f }, 0.05f, 0.25f, 25), 2);
@@ -118,6 +134,19 @@ public partial class Sfx : Node
         if (v <= 0.001f) return;
         p.VolumeDb = Mathf.LinearToDb(v);
         p.PitchScale = 1f + (pitchVariation > 0 ? I._rng.RandfRange(-pitchVariation, pitchVariation) : 0f);
+        p.Play();
+    }
+
+    /// <summary>Bruit de pas d'un bot à une position du monde.</summary>
+    public static void PlayStepAt(Vector3 pos, float volume = 1f, float pitchVariation = 0.12f)
+    {
+        if (I == null || I._steps3D.Count == 0) return;
+        float v = Settings.I.VolumeMaster * volume;
+        if (v <= 0.001f) return;
+        var p = I._steps3D[I._nextStep3D++ % I._steps3D.Count];
+        p.GlobalPosition = pos;
+        p.VolumeDb = Mathf.LinearToDb(v);
+        p.PitchScale = 1f + I._rng.RandfRange(-pitchVariation, pitchVariation);
         p.Play();
     }
 
