@@ -97,8 +97,18 @@ olive = site). Pour modifier la map : retoucher l'image puis lancer `python tool
 Les bots sont toujours tournés vers toi.
 
 - 20 bots placés au hasard parmi 30 cachettes (coins, derrière les caisses), jamais en vue de ton apparition.
-- Ils te voient (ligne de vue + champ de vision), réagissent après un délai, puis ripostent.
+- Ils te voient (ligne de vue + champ de vision d'environ 145°), réagissent après un délai, puis ripostent.
   Tu as 100 PV : 40 par balle au corps, 160 à la tête.
+- **Intelligence des bots** (scripts/BotBrain.cs) :
+  - au départ ils tiennent l'angle vers l'entrée ; un bot pris de dos met un peu plus de temps à réagir,
+    un bot qui pré-visait déjà l'endroit d'où tu sors réagit plus vite ;
+  - **ouïe** : ils entendent tes tirs et tes pas quand tu cours (marcher en Shift ou accroupi reste silencieux) ;
+  - **mémoire** : ils pré-visent la dernière position où ils t'ont vu ou entendu, pendant 8 s ;
+  - **équipe** : le bot qui te voit prévient les autres ; en mobile, 1 ou 2 bots viennent se placer sous
+    un autre angle pour te prendre en crossfire ;
+  - **déplacements réfléchis** (mobile) : ils trouvent leur chemin sur la map (grille de navigation et A*),
+    contournent murs et caisses, changent parfois d'angle après un duel, vont voir un bruit en marchant
+    et font des fake peeks (une épaule qui sort puis se remet à l'abri).
 - Les bots meurent en 1 balle dans la tête ou 4 dans le corps.
 - **Bots immobiles** ou **Bots mobiles**. En mobile :
   - au repos, ils se décalent de leur angle en marchant ou en courant ;
@@ -113,6 +123,17 @@ Les bots sont toujours tournés vers toi.
 - Difficulté **Facile / Normal / Difficile** (page Combat ou Échap → Bots). Elle multiplie les réglages des bots :
   Facile = réaction ×1,6, précision ×0,6, headshot ×0,4, cadence ×0,7, 20 % de rush ;
   Difficile = réaction ×0,6, précision ×1,4, headshot ×1,8, cadence ×1,25, 50 % de rush.
+  Elle règle aussi leur intelligence :
+
+  | | Facile | Normal | Difficile |
+  |---|---|---|---|
+  | Entendent tes pas | 12 m | 20 m | 28 m |
+  | Entendent tes tirs | 25 m | 40 m | 60 m |
+  | Se préviennent entre eux | non | oui | oui |
+  | Bots envoyés en crossfire | 0 | 1 | 2 |
+  | Changent d'angle après un duel | 20 % | 50 % | 70 % |
+  | Fake peeks | rares | parfois | souvent |
+  | Vont voir un bruit | jamais | parfois | souvent |
   Chaque difficulté a ses propres records et sa courbe (Normal garde les anciens).
 - Réglages dans Échap → Bots : temps de réaction, précision, chance de headshot, cadence.
 
@@ -164,3 +185,5 @@ Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
 - Souris lue sans lissage (`Input.UseAccumulatedInput = false`).
 - Les tirs sont calculés mathématiquement (rayon/sphère et rayon/boîte), sans moteur physique.
 - Bots : ligne de vue recalculée 120 fois par seconde au plus, pose accroupie recalculée seulement quand elle change.
+- Navigation : la grille de la map et ses zones reliées sont calculées au chargement ; une recherche de chemin
+  prend moins de 2 ms, et toute la logique des 20 bots reste sous 2 ms par image en jeu.

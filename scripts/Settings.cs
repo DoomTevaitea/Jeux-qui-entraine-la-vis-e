@@ -290,12 +290,19 @@ public class Settings
     public float EffBotAccuracy => Mathf.Min(1f, BotAccuracy * Diff(0.6f, 1.4f));
     public float EffBotHeadshot => Mathf.Min(1f, BotHeadshotChance * Diff(0.4f, 1.8f));
     public float EffBotFireRate => BotFireRate * Diff(0.7f, 1.25f);
-    public float BotRushChance => BotDifficulty switch
-    {
-        BotDifficulty.Facile => 0.2f,
-        BotDifficulty.Difficile => 0.5f,
-        _ => 0.35f,
-    };
+    public float BotRushChance => ByDiff(0.2f, 0.35f, 0.5f);
+
+    // Intelligence des bots selon la difficulté (Facile, Normal, Difficile).
+    T ByDiff<T>(T easy, T normal, T hard) =>
+        BotDifficulty == BotDifficulty.Facile ? easy : BotDifficulty == BotDifficulty.Difficile ? hard : normal;
+    public float BotHearSteps => ByDiff(12f, 20f, 28f);          // portée où ils entendent tes pas (m)
+    public float BotHearShots => ByDiff(25f, 40f, 60f);          // portée où ils entendent tes tirs (m)
+    public float BotTurnSpeed => ByDiff(300f, 500f, 800f);       // vitesse pour se tourner (°/s)
+    public bool BotCallouts => BotDifficulty != BotDifficulty.Facile;   // ils se préviennent entre eux
+    public int BotFlankers => ByDiff(0, 1, 2);                   // bots envoyés te prendre de côté
+    public float BotRepositionChance => ByDiff(0.2f, 0.5f, 0.7f); // changer d'angle après un duel
+    public float BotPeekChance => ByDiff(0.1f, 0.25f, 0.45f);    // fake peek (toutes les 2 s environ)
+    public float BotInvestigateChance => ByDiff(0f, 0.12f, 0.25f); // aller voir un bruit
     public int EDpi => Mathf.RoundToInt(Sensitivity * Dpi);
 
     public float CmPer360 =>

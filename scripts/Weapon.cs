@@ -233,6 +233,7 @@ public partial class Weapon : Node3D
     {
         var s = Settings.I;
         Stats.Begin();
+        if (s.Mode == TargetMode.Combat) World.Clear.OnPlayerShot();   // les bots entendent le tir
 
         Vector2 rec = RecoilAt(_recoil) * s.RecoilScale;
         float spread = CurrentSpread();

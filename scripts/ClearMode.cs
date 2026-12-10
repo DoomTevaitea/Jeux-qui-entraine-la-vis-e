@@ -7,9 +7,10 @@ public enum ClearResult { InProgress, Win, Dead }
 
 /// <summary>
 /// Mode Combat : la map du plan dessiné (maps/taupe.png, site de gauche, voir CombatMap.cs)
-/// et 20 bots cachés dans des coins tirés au hasard. Les bots te voient, réagissent et ripostent.
-/// En mode "Bots mobiles" : face à face ils font des allers-retours en tirant, et certains
-/// te foncent dessus quand tu approches, en se décalant en travers de ton viseur.
+/// et 20 bots cachés dans des coins tirés au hasard. Les bots te voient, t'entendent, réagissent et ripostent
+/// (leur intelligence est dans BotBrain.cs).
+/// En mode "Bots mobiles" : face à face ils font des allers-retours en tirant, certains te foncent dessus
+/// en se décalant en travers de ton viseur, d'autres viennent te prendre de côté ou changent d'angle.
 /// </summary>
 public partial class ClearMode : Node3D
 {
@@ -37,7 +38,9 @@ public partial class ClearMode : Node3D
     const float StopAccuracyMult = 2.4f, StopHeadMult = 4f, MaxStopHead = 0.75f;
     const float MovingAccuracyMult = 0.3f;
 
-    public enum BotMove { Hold, Strafe, Rush }
+    /// <summary>Hold = tient un angle, Strafe = duel en A-D, Rush = fonce sur toi,
+    /// Flank = va te prendre de côté, Investigate = va voir un bruit, Reposition = change d'angle.</summary>
+    public enum BotMove { Hold, Strafe, Rush, Flank, Investigate, Reposition }
 
     public class Bot
     {
@@ -61,9 +64,22 @@ public partial class ClearMode : Node3D
         public double SeenAt = -1, NextShot, NextTurn, FlashUntil;
         public bool Los;
         public double NextLos;
+
+        // Intelligence (BotBrain.cs).
+        public float DefaultYaw;          // angle tenu quand il ne sait pas où tu es
+        public Vector3 LastKnown;         // dernière position connue du joueur
+        public double LastKnownT = -100;
+        public double ReactAt;            // moment où il peut tirer après t'avoir vu
+        public List<Vector3> Path;
+        public int PathIdx;
+        public Vector3 MoveDir;
+        public double NextCallout, NextThink;
+        public int PeekPhase;             // fake peek : 0 = non, 1 = sortie, 2 = retour
+        public Vector3 PeekFrom, PeekDir;
+        public double PeekUntil, NextRepath;
     }
 
-    record struct Spot(Vector3 Pos, Vector3 Look);
+    record struct Spot(Vector3 Pos);
 
     public bool Active { get; private set; }
     public ClearResult Result { get; private set; }
@@ -79,9 +95,8 @@ public partial class ClearMode : Node3D
     CapsuleMesh _bodyMesh;
     SphereMesh _headMesh;
 
-    // Cachettes possibles (pieds du bot). 10 tirées au hasard à chaque partie.
-    // Les bots se tournent toujours vers le joueur ; Look sert seulement à l'axe de leurs décalages.
-    static Spot S(float x, float z, float y = 0) => new(new Vector3(x, y, z), new Vector3(x, 0, z + 5));
+    // Cachettes possibles (pieds du bot), tirées au hasard à chaque partie.
+    static Spot S(float x, float z, float y = 0) => new(new Vector3(x, y, z));
 
     // Les cachettes (Spots) et la map sont dans CombatMap.cs, généré depuis le plan.
 
@@ -175,6 +190,8 @@ public partial class ClearMode : Node3D
                 Position = new Vector3((x0 + x1) / 2f, 0.01f, (z0 + z1) / 2f),
             });
         }
+
+        BuildNav();
     }
 
     // ---------------------------------------------------------------- Bots
@@ -215,8 +232,11 @@ public partial class ClearMode : Node3D
     void SpawnBot(Spot sp)
     {
         var b = new Bot { Pos = sp.Pos };
-        Vector3 look = sp.Look - sp.Pos;
+        // Au départ il tient l'angle vers l'entrée (le côté d'où tu arrives).
+        Vector3 look = (PlayerSpawn - sp.Pos) with { Y = 0 };
         b.Yaw = Mathf.Atan2(-look.X, -look.Z);
+        b.DefaultYaw = b.Yaw;
+        b.NextThink = _rng.RandfRange(0f, 2f);
         b.Side = new Vector3(Mathf.Cos(b.Yaw), 0, -Mathf.Sin(b.Yaw));
         SetHome(b);
 
@@ -302,22 +322,58 @@ public partial class ClearMode : Node3D
         bool faced = sees && look.Dot(toBot) > FaceCos;
 
         // Un bot caché tire une fois au sort quand tu t'approches : rush ou pas.
-        if (!b.RushRolled && !los && flatDist < RushRange)
+        if (!b.RushRolled && !los && flatDist < RushRange && b.Move == BotMove.Hold)
         {
             b.RushRolled = true;
             if (_rng.Randf() < Settings.I.BotRushChance) { b.Move = BotMove.Rush; b.Aware = true; }
         }
-        if (b.Move == BotMove.Hold && faced) b.Move = BotMove.Strafe;
+        if (b.Move == BotMove.Hold && faced) { b.Move = BotMove.Strafe; b.PeekPhase = 0; }
         if (b.Move == BotMove.Rush && flatDist < RushStop) b.Move = BotMove.Strafe;
 
-        // Perdu de vue depuis 1,5 s : il se pose là où il est.
+        // En chemin (flanc, bruit, changement d'angle) : s'il te voit, il s'arrête net pour tirer,
+        // ou se met en A-D si tu le regardes en face.
+        bool travelling = b.Move is BotMove.Flank or BotMove.Investigate or BotMove.Reposition;
+        if (travelling && sees)
+        {
+            b.Path = null;
+            if (faced) b.Move = BotMove.Strafe;
+            else { b.Move = BotMove.Hold; SetHome(b); return; }
+        }
+        else if (travelling)
+        {
+            float speed = b.Move == BotMove.Investigate ? s.WalkSpeed : s.RunSpeed;
+            if (FollowPath(b, speed, dt)) Arrive(b);
+            return;
+        }
+
+        // Perdu de vue depuis 1,5 s : il change d'angle ou se pose là où il est.
         if (b.Move == BotMove.Strafe)
         {
             if (sees) b.LostAt = -1;
             else if (b.LostAt < 0) b.LostAt = t;
-            else if (t - b.LostAt > 1.5) { b.Move = BotMove.Hold; b.Stopped = b.WantCrouch = false; SetHome(b); return; }
+            else if (t - b.LostAt > 1.5) { b.LostAt = -1; AfterDuel(b); return; }
         }
-        if (b.Move == BotMove.Hold) return;
+        if (b.Move != BotMove.Strafe && b.Move != BotMove.Rush) return;
+
+        // Rush : il suit le chemin jusqu'à toi (il contourne murs et caisses).
+        // Sans te voir il court droit sur le chemin ; en te voyant il se décale en plus en travers de ton viseur.
+        Vector3 rushDir = toMe;
+        if (b.Move == BotMove.Rush)
+        {
+            if (b.Path == null || t >= b.NextRepath)
+            {
+                b.Path = FindPath(b.Pos, Player.GlobalPosition);
+                b.PathIdx = 0;
+                b.NextRepath = t + 0.5;
+            }
+            if (!los) { FollowPath(b, s.RunSpeed, dt); return; }
+            if (b.Path != null && b.PathIdx < b.Path.Count)
+            {
+                Vector3 wp = (b.Path[b.PathIdx] - b.Pos) with { Y = 0 };
+                if (wp.Length() < 0.3f) b.PathIdx++;
+                else rushDir = wp.Normalized();
+            }
+        }
 
         // A-D avec des arrêts nets : il court, s'arrête (parfois accroupi) pour tirer, repart.
         if (t >= b.NextStrafe)
@@ -342,7 +398,7 @@ public partial class ClearMode : Node3D
 
         Vector3 lateral = right * b.StrafeDir;
         Vector3 vel = b.Move == BotMove.Rush
-            ? toMe * (s.RunSpeed * 0.6f) + lateral * (s.RunSpeed * 0.8f)
+            ? rushDir * (s.RunSpeed * 0.6f) + lateral * (s.RunSpeed * 0.8f)
             : lateral * s.RunSpeed;
         if (!TryMove(b, vel * dt))
         {
@@ -375,6 +431,7 @@ public partial class ClearMode : Node3D
         float dt = (float)delta;
         var s = Settings.I;
         Vector3 eye = Player.Camera.GlobalPosition;
+        if (live) HearSteps(t);
 
         foreach (var b in Bots)
         {
@@ -392,19 +449,27 @@ public partial class ClearMode : Node3D
                 b.NextLos = t + 1.0 / 120.0;
             }
             bool los = b.Los;
+            // Champ de vision d'environ 145° (ou tout près) : un bot qui regarde ailleurs peut se faire surprendre.
             Vector3 facing = new(-Mathf.Sin(b.Yaw), 0, -Mathf.Cos(b.Yaw));
             float cosA = new Vector3(dir.X, 0, dir.Z).Normalized().Dot(facing);
-            bool sees = los && (b.Aware || cosA > 0.5f || dist < 6f);
-
-            // Toujours tourné vers le joueur.
-            b.Yaw = Mathf.Atan2(-toPlayer.X, -toPlayer.Z);
+            bool sees = los && (cosA > 0.3f || dist < 5f);
 
             if (sees)
             {
-                if (b.SeenAt < 0) b.SeenAt = t;
-                b.Aware = true;
+                if (b.SeenAt < 0)
+                {
+                    // Pré-visé là où tu arrives : il réagit plus vite. Pris de côté : il lui faut le temps de se tourner.
+                    b.SeenAt = t;
+                    float reaction = s.EffBotReaction;
+                    if (cosA > 0.97f) reaction *= 0.7f;
+                    else if (cosA < 0.5f) reaction += 0.12f;
+                    b.ReactAt = t + reaction;
+                }
+                Learn(b, Player.GlobalPosition, t, 0f);
+                Callout(b, Player.GlobalPosition, t);
+                b.Yaw = Mathf.Atan2(-toPlayer.X, -toPlayer.Z);
 
-                if (t - b.SeenAt >= s.EffBotReaction && t >= b.NextShot)
+                if (t >= b.ReactAt && t >= b.NextShot)
                 {
                     BotShoot(b, botEye, dir, dist);
                     // En courant il tire moins souvent qu'à l'arrêt.
@@ -415,18 +480,28 @@ public partial class ClearMode : Node3D
             else
             {
                 b.SeenAt = -1;
-                if (b.Aware && !los) b.NextShot = t + s.EffBotReaction; // repeek : il doit re-réagir
+                // Il vise là où il t'a vu ou entendu en dernier, sinon là où il va, sinon son angle de départ.
+                float target = b.DefaultYaw;
+                if (HasIntel(b, t))
+                {
+                    Vector3 d = (b.LastKnown - b.Pos) with { Y = 0 };
+                    if (d.LengthSquared() > 0.01f) target = Mathf.Atan2(-d.X, -d.Z);
+                }
+                else if (b.Path != null && b.MoveDir != Vector3.Zero)
+                    target = Mathf.Atan2(-b.MoveDir.X, -b.MoveDir.Z);
+                b.Yaw = TurnToward(b.Yaw, target, s.BotTurnSpeed * dt);
             }
 
             if (s.BotsMove && live)
             {
+                Think(b, sees, t);
                 Vector3 flat = new(eye.X - b.Pos.X, 0, eye.Z - b.Pos.Z);
                 float flatDist = flat.Length();
                 MoveBot(b, sees, los, flatDist, flat / Mathf.Max(flatDist, 0.001f), eye, t, dt);
             }
 
             // Bots mobiles au repos : petits allers-retours sur le côté quand ils ne tirent pas.
-            if (s.BotsMove && !sees && live && b.Move == BotMove.Hold)
+            if (s.BotsMove && !sees && live && b.Move == BotMove.Hold && !UpdatePeek(b, t, dt))
             {
                 if (t >= b.NextTurn)
                 {
