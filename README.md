@@ -182,6 +182,17 @@ Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
 - **Son** : volume général, des tirs et des hits, son de hit, bruits de pas.
 - **Cibles** : taille, nombre, points de vie, durée de vie, distance, angle, hauteur, vitesse, durée de session.
 
+## Fusil laser (tracking)
+
+Dans les modes de tracking (Strafe, Strafe rapide, Multi-cibles, et le tracking de « Trouver ma sensi »),
+l'arme est remplacée par un **fusil laser** (scripts/WeaponLaser.cs) :
+
+- un rayon continu tant que le clic est tenu, qui part exactement du centre de l'écran :
+  pas de recul, pas d'imprécision, pas de cadence de tir ; seule compte la qualité du suivi ;
+- 64 mesures par seconde : la précision affichée est la **part du temps passée sur la cible** ;
+- 0,1 s de laser = 1 point de vie de la boule (Strafe : 1 s, Strafe rapide : 1,5 s, Multi-cibles : 0,6 s) ;
+- le rayon devient jaune quand il est sur la boule.
+
 ## Trouver ma sensi
 
 Bouton **Trouver ma sensi** en bas du menu principal (scripts/SensiFinder.cs et SensiScreen.cs).
@@ -197,7 +208,11 @@ Bouton **Trouver ma sensi** en bas du menu principal (scripts/SensiFinder.cs et 
 - Résultat lissé : une courbe passe par les notes proches de la meilleure ; son sommet donne la sensi, ce qui
   limite l'effet d'une manche ratée par hasard. En simulation (joueur dont la bonne sensi va de ×0,55 à ×2),
   l'erreur est d'environ 1 % (4 % au pire) avec 8 % de variation aléatoire d'une manche à l'autre.
-- Note de chaque sensi : 70 % flick (boules par minute × précision), 30 % précision en tracking,
+- Ce qui est mesuré :
+  - flicks : boules par minute, précision, temps moyen pour atteindre et détruire une boule (acquisition),
+    et part des flicks qui vont trop loin (overflick) ou s'arrêtent trop tôt (underflick) ;
+  - tracking au fusil laser : part du temps passée sur la cible.
+- Note de chaque sensi : 70 % flick (boules par minute × précision), 30 % temps sur cible en tracking,
   par rapport à la meilleure testée.
 - La tendance des flicks de la meilleure sensi la corrige de 5 % au plus : trop loin souvent = un peu plus bas,
   trop tôt souvent = un peu plus haut.

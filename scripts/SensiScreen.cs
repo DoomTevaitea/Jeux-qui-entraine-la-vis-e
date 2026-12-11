@@ -56,7 +56,7 @@ public partial class SensiScreen : CanvasLayer
         Title("TROUVER MA SENSI");
         Text($"Sensi actuelle : {s.Sensitivity:0.###} × {s.Dpi} DPI = {s.EDpi} eDPI ({s.CmPer360:0.0} cm / 360°)", 18, 1f);
         _box.AddChild(new HSeparator());
-        Text("• Des tests d'environ 30 s : 20 s de flicks (petits et grands) puis 10 s de tracking.\n" +
+        Text("• Des tests d'environ 30 s : 20 s de flicks (petits et grands) puis 10 s de tracking au laser.\n" +
              "• Chaque test utilise une sensi différente. Elle n'est jamais affichée :\n" +
              "   joue normalement, sans chercher à deviner.\n" +
              "• Au début, gros écarts (environ -25 % et +35 %). Si la meilleure est au bord, on va plus loin ;\n" +
@@ -97,11 +97,11 @@ public partial class SensiScreen : CanvasLayer
                 : $"Avec la meilleure sensi, {100 - best.Far:0} % de tes flicks s'arrêtaient trop tôt : on la monte un peu.", 15, 0.6f);
 
         _box.AddChild(new HSeparator());
-        var grid = new GridContainer { Columns = 6 };
+        var grid = new GridContainer { Columns = 7 };
         grid.AddThemeConstantOverride("h_separation", 30);
         grid.AddThemeConstantOverride("v_separation", 6);
         _box.AddChild(grid);
-        foreach (string h in new[] { "eDPI", "Note", "Flick : boules", "Flick : précision", "Trop loin", "Tracking" })
+        foreach (string h in new[] { "eDPI", "Note", "Flick : boules", "Temps / boule", "Flick : précision", "Trop loin", "Temps sur cible" })
             Cell(grid, h, 0.55f);
         foreach (var t in SensiFinder.Tests.OrderBy(t => t.Mult))
         {
@@ -110,6 +110,7 @@ public partial class SensiScreen : CanvasLayer
             Cell(grid, Mathf.RoundToInt(SensiFinder.BaseSens * t.Mult * s.Dpi).ToString(), 1f, c);
             Cell(grid, $"{t.Total:0}/100", 1f, c);
             Cell(grid, t.FlickKills.ToString(), 0.85f, c);
+            Cell(grid, t.FlickKills > 0 ? $"{t.FlickMs:0} ms" : "—", 0.85f, c);
             Cell(grid, $"{t.FlickAcc:0} %", 0.85f, c);
             Cell(grid, t.Far < 0 ? "—" : $"{t.Far:0} %", 0.85f, c);
             Cell(grid, $"{t.TrackAcc:0} %", 0.85f, c);

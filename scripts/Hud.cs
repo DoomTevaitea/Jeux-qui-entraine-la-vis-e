@@ -165,11 +165,20 @@ public partial class Hud : CanvasLayer
 
         var def = Weapon.Def;
 
-        _weaponName.Text = Weapon.Zoomed ? $"{def.Name}  (zoom x{Weapon.ZoomFactor:0.##})" : def.Name;
-        _weaponName.AddThemeColorOverride("font_color", def.Accent);
+        if (Weapon.LaserMode)
+        {
+            _weaponName.Text = "Fusil laser";
+            _weaponName.AddThemeColorOverride("font_color", new Color(0.35f, 1f, 0.85f));
+        }
+        else
+        {
+            _weaponName.Text = Weapon.Zoomed ? $"{def.Name}  (zoom x{Weapon.ZoomFactor:0.##})" : def.Name;
+            _weaponName.AddThemeColorOverride("font_color", def.Accent);
+        }
 
         string p = WeaponDef.Get(s.Primary).Name, q = WeaponDef.Get(s.Secondary).Name;
-        _weaponList.Text = Weapon.Slot == 0 ? $"[1  {p}]     2  {q}" : $"1  {p}     [2  {q}]";
+        _weaponList.Text = Weapon.LaserMode ? "Tracking : pas de recul ni d'imprécision"
+            : Weapon.Slot == 0 ? $"[1  {p}]     2  {q}" : $"1  {p}     [2  {q}]";
 
         float v = Player.HorizontalSpeed;
         bool precise = v <= s.AccurateSpeed && Player.Grounded;

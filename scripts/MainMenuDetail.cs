@@ -240,7 +240,10 @@ public partial class MainMenu
         p.Add(("En même temps", t.TargetCount.ToString()));
         p.Add(("Distance", Mathf.IsEqualApprox(t.DistMin, t.DistMax) ? $"{t.DistMin:0} m" : $"{t.DistMin:0} à {t.DistMax:0} m"));
         if (t.SpawnAngle > 0) p.Add(("Angle d'apparition", $"{t.SpawnAngle:0}°"));
-        if (t.TargetHp > 1) p.Add(("Balles pour tuer", t.TargetHp.ToString()));
+        if (t.TargetHp > 1)
+            p.Add(t.Mode == TargetMode.Mobile
+                ? ("Laser pour détruire", $"{t.TargetHp * 0.1f:0.0} s")
+                : ("Balles pour tuer", t.TargetHp.ToString()));
         if (t.TargetLifetime > 0) p.Add(("Durée de vie", $"{t.TargetLifetime * 1000:0} ms"));
         if (sc.Group == ScenarioGroup.Tracking) p.Add(("Vitesse des cibles", $"{t.TargetSpeed:0.#} m/s"));
         return p;

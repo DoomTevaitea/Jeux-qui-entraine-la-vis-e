@@ -6,7 +6,7 @@ namespace AimTrainer;
 
 /// <summary>
 /// "Trouver ma sensi" : des manches à l'aveugle avec ta sensi multipliée. Chaque manche = 20 s de flicks
-/// à toutes distances + 10 s de tracking. La sensi testée n'est jamais affichée.
+/// à toutes distances + 10 s de tracking au fusil laser (temps sur cible). La sensi testée n'est jamais affichée.
 /// Recherche adaptative : gros écarts au début (÷1,35, ×1, ×1,35), puis
 /// - si la meilleure est au bord (la plus basse ou la plus haute testée), on va plus loin dans ce sens ;
 /// - sinon on resserre autour d'elle (écart divisé par deux à chaque fois) jusqu'à environ ±2 %.
@@ -25,6 +25,7 @@ public static class SensiFinder
         public float FlickScore;   // boules / min × (0,5 + 0,5 × précision)
         public float FlickAcc, TrackAcc;
         public int FlickKills;
+        public float FlickMs;      // temps moyen pour atteindre et détruire une boule (acquisition)
         public float Far = -1;     // % des flicks qui vont trop loin (-1 = pas assez de flicks)
         public float Total;        // note finale sur 100 (relative aux autres sensis testées)
     }
@@ -123,6 +124,7 @@ public static class SensiFinder
         {
             _current.FlickKills = Stats.Kills;
             _current.FlickAcc = Stats.Accuracy;
+            _current.FlickMs = Stats.AvgKillMs;
             _current.FlickScore = Stats.Kills * 60f / FlickTime * (0.5f + 0.5f * Stats.Accuracy / 100f);
             var (far, _, count) = ShotLog.Tendency(false);
             _current.Far = count >= 6 ? far : -1;
@@ -130,7 +132,7 @@ public static class SensiFinder
             return true;
         }
 
-        _current.TrackAcc = Stats.Accuracy;
+        _current.TrackAcc = Stats.Accuracy;   // laser : part du temps de tir passée sur la cible
         Tests.Add(_current);
         _current = null;
 

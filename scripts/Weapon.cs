@@ -164,7 +164,11 @@ public partial class Weapon : Node3D
         int burst = Zoomed ? Def.ZoomBurst : 0;
         if (burst <= 1) _burstLeft = 0;
 
-        if (canFire)
+        // Modes de tracking : fusil laser (rayon continu, sans recul ni imprécision) à la place de l'arme.
+        bool laser = LaserMode;
+        UpdateLaser(t, dt, laser && canFire && Input.IsActionPressed("fire"));
+
+        if (canFire && !laser)
         {
             if (burst > 1)
             {
@@ -225,7 +229,7 @@ public partial class Weapon : Node3D
 
         UpdateTracers(t);
 
-        _model.Visible = s.ViewModelVisible && !Scoped;
+        _model.Visible = s.ViewModelVisible && !Scoped && !laser;
         _model.UpdatePose(dt, EquipProgress, Zoomed && !Def.ScopeOverlay,
             Player.HorizontalSpeed, Player.Grounded);
     }

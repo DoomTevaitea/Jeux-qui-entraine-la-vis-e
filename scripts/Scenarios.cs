@@ -129,7 +129,7 @@ public static class Scenarios
         new()
         {
             Id = ScenarioId.TrackStrafe, Group = ScenarioGroup.Tracking, Name = "Strafe",
-            Description = "Une boule qui fait des allers-retours. Garde le viseur dessus : 10 balles pour la détruire.",
+            Description = "Une boule qui fait des allers-retours. Garde le laser dessus : 1 s de laser pour la détruire.",
             Apply = s =>
             {
                 Reset(s, TargetMode.Mobile, radius: 0.25f, count: 1, distMin: 10, distMax: 15, angle: 50, hMin: 1.3f, hMax: 1.8f);
@@ -140,7 +140,7 @@ public static class Scenarios
         new()
         {
             Id = ScenarioId.TrackRapide, Group = ScenarioGroup.Tracking, Name = "Strafe rapide",
-            Description = "Boule plus petite, plus rapide et plus proche. 15 balles pour la détruire.",
+            Description = "Boule plus petite, plus rapide et plus proche. 1,5 s de laser pour la détruire.",
             Apply = s =>
             {
                 Reset(s, TargetMode.Mobile, radius: 0.2f, count: 1, distMin: 8, distMax: 12, angle: 60, hMin: 1.3f, hMax: 1.8f);
@@ -151,7 +151,7 @@ public static class Scenarios
         new()
         {
             Id = ScenarioId.TrackMulti, Group = ScenarioGroup.Tracking, Name = "Multi-cibles",
-            Description = "Trois boules mobiles de 6 balles. Détruis-en une, passe vite à la suivante.",
+            Description = "Trois boules mobiles, 0,6 s de laser chacune. Détruis-en une, passe vite à la suivante.",
             Apply = s =>
             {
                 Reset(s, TargetMode.Mobile, radius: 0.22f, count: 3, distMin: 9, distMax: 16, angle: 70, hMin: 1.2f, hMax: 2.0f);
@@ -195,7 +195,7 @@ public static class Scenarios
     {
         ScenarioGroup.Flick => "Aller vite et juste d'une cible à l'autre",
         ScenarioGroup.Click => "Tirs uniques, précis et au bon moment",
-        ScenarioGroup.Tracking => "Garder le viseur sur une cible qui bouge",
+        ScenarioGroup.Tracking => "Garder le laser sur une cible qui bouge",
         ScenarioGroup.Combat => "Nettoie le site : 20 bots qui tirent",
         _ => "Sans chrono : des joueurs traversent une ouverture",
     };
