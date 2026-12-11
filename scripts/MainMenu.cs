@@ -13,6 +13,7 @@ public partial class MainMenu : CanvasLayer
 {
     public event Action<ScenarioDef> ScenarioChosen;
     public event Action SettingsRequested;
+    public event Action SensiRequested;
     public event Action QuitRequested;
 
     static readonly float[] Durations = { 30f, 60f, 90f, 120f };
@@ -100,6 +101,7 @@ public partial class MainMenu : CanvasLayer
         var bottom = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         bottom.AddThemeConstantOverride("separation", 12);
         page.AddChild(bottom);
+        AddButton(bottom, "Trouver ma sensi", () => SensiRequested?.Invoke());
         AddButton(bottom, "Réglages (Échap)", () => SettingsRequested?.Invoke());
         AddButton(bottom, "Quitter", () => QuitRequested?.Invoke());
 

@@ -191,7 +191,8 @@ public partial class Hud : CanvasLayer
             _hp.AddThemeColorOverride("font_color", Player.Health > 50 ? Colors.White : new Color(1f, 0.35f, 0.3f));
         }
 
-        string mode = Scenarios.CurrentLabel();
+        string mode = SensiFinder.Active ? SensiFinder.StepLabel : Scenarios.CurrentLabel();
+        float duration = SensiFinder.Active ? SensiFinder.Duration : s.RunDuration;
         switch (Session.State)
         {
             case RunState.Free:
@@ -202,7 +203,7 @@ public partial class Hud : CanvasLayer
                 _countdown.Text = "";
                 break;
             case RunState.Countdown:
-                _timer.Text = $"{mode}   •   {s.RunDuration:0} s";
+                _timer.Text = $"{mode}   •   {duration:0} s";
                 _countdown.Text = Mathf.CeilToInt((float)Session.CountdownLeft).ToString();
                 break;
             case RunState.Running when combat:
@@ -210,7 +211,7 @@ public partial class Hud : CanvasLayer
                 _countdown.Text = Stats.ActiveTime < 0.6 ? "GO" : "";
                 break;
             case RunState.Running:
-                _timer.Text = $"{mode}   •   {s.RunDuration - Stats.ActiveTime:0.0} s   •   Score {Session.ComputeScore():N0}";
+                _timer.Text = $"{mode}   •   {duration - Stats.ActiveTime:0.0} s   •   Score {Session.ComputeScore():N0}";
                 _countdown.Text = Stats.ActiveTime < 0.6 ? "GO" : "";
                 break;
             default:

@@ -164,7 +164,7 @@ public static class Scenarios
     // Déclaré après Timed : les champs statiques s'initialisent dans l'ordre du fichier.
     public static readonly ScenarioDef[] All = BuildAll();
 
-    static void Reset(Settings s, TargetMode mode, float radius, int count, float distMin, float distMax,
+    public static void Reset(Settings s, TargetMode mode, float radius, int count, float distMin, float distMax,
         float angle, float hMin, float hMax)
     {
         s.Mode = mode;

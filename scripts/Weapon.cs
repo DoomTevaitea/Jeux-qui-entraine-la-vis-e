@@ -220,7 +220,8 @@ public partial class Weapon : Node3D
         float halfTan = Mathf.Tan(Mathf.DegToRad(s.Fov) / 2f) / _zoomSmooth;
         Player.Camera.Fov = Mathf.RadToDeg(2f * Mathf.Atan(halfTan));
         Player.SpeedMult = Def.SpeedMult * (Zoomed ? Def.ZoomSpeedMult : 1f);
-        Player.SensMult = Zoomed ? s.ZoomSensMult / ZoomFactor : 1f;
+        // SensiFinder.Mult : sensi testée (cachée) pendant "Trouver ma sensi", 1 sinon.
+        Player.SensMult = (Zoomed ? s.ZoomSensMult / ZoomFactor : 1f) * SensiFinder.Mult;
 
         UpdateTracers(t);
 

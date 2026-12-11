@@ -18,6 +18,7 @@ public partial class Main : Node3D
     Menu _menu;
     BuyMenu _buy;
     EndScreen _end;
+    SensiScreen _sensi;
     public ClearMode Clear { get; private set; }
     MainMenu _main;
 
@@ -112,8 +113,15 @@ void fragment() {
         _main = new MainMenu { Name = "MainMenu", ProcessMode = ProcessModeEnum.Always };
         _main.ScenarioChosen += StartScenario;
         _main.SettingsRequested += OpenMenu;
+        _main.SensiRequested += () => { _main.Visible = false; _sensi.ShowIntro(); };
         _main.QuitRequested += () => GetTree().Quit();
         AddChild(_main);
+
+        _sensi = new SensiScreen { Name = "Sensi", ProcessMode = ProcessModeEnum.Always };
+        _sensi.StartRequested += StartSensi;
+        _sensi.BackRequested += ShowMainMenu;
+        AddChild(_sensi);
+        _sensi.Visible = false;
 
         Input.UseAccumulatedInput = false;
         ApplySettings();
@@ -216,6 +224,13 @@ void fragment() {
     {
         if (e is InputEventKey k && k.Pressed && !k.Echo)
         {
+            // Écran "Trouver ma sensi" : Échap = retour au menu principal.
+            if (_sensi.Visible)
+            {
+                if (k.Keycode == Key.Escape) ShowMainMenu();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             // Touche B (position physique, identique en AZERTY) : menu des armes.
             if (k.PhysicalKeycode == Key.B && !_menu.Visible && !_main.Visible && Session.State != RunState.Finished)
             {
@@ -243,6 +258,7 @@ void fragment() {
             {
                 _main.Visible = false;
                 Scenarios.Current = null;
+                SensiFinder.Cancel();
                 Settings.I.Mode = (TargetMode)(k.Keycode - Key.F1);
                 Settings.Save();
                 StartRun();
@@ -262,7 +278,7 @@ void fragment() {
 
         // Clic dans la fenêtre après un alt-tab : on recapture la souris sans tirer.
         if (e is InputEventMouseButton mb && mb.Pressed && !_menu.Visible && !_buy.Visible
-            && !_main.Visible && Session.State != RunState.Finished
+            && !_main.Visible && !_sensi.Visible && Session.State != RunState.Finished
             && Input.MouseMode != Input.MouseModeEnum.Captured)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -275,7 +291,7 @@ void fragment() {
         if (what == NotificationApplicationFocusOut && _menu != null)
         {
             // En partie : on ouvre le menu (le jeu se met en pause).
-            if (!_menu.Visible && !_main.Visible && Session.State != RunState.Finished)
+            if (!_menu.Visible && !_main.Visible && !_sensi.Visible && Session.State != RunState.Finished)
             {
                 if (_buy.Visible) CloseBuy();
                 OpenMenu();
@@ -345,9 +361,15 @@ void fragment() {
 
             case RunState.Running:
                 Stats.ActiveTime += delta;
-                if (Stats.ActiveTime >= s.RunDuration)
+                float duration = SensiFinder.Active ? SensiFinder.Duration : s.RunDuration;
+                if (Stats.ActiveTime >= duration)
                 {
-                    Stats.ActiveTime = s.RunDuration;
+                    Stats.ActiveTime = duration;
+                    if (SensiFinder.Active)
+                    {
+                        SensiStepDone();
+                        break;
+                    }
                     Session.Finish();
                     ShowEndScreen();
                 }
@@ -364,11 +386,13 @@ void fragment() {
         ResetSession();
 
         bool combat = Settings.I.Mode == TargetMode.Combat;
-        if (combat || (Settings.I.RunDuration > 0 && !Settings.I.Untimed))
+        if (SensiFinder.Active || combat || (Settings.I.RunDuration > 0 && !Settings.I.Untimed))
         {
             Session.State = RunState.Countdown;
             Session.CountdownEnd = GameClock.T + Session.CountdownTime;
-            Music.Play("chargement", 0f);
+            // "Trouver ma sensi" : musique seulement avant le premier test, pas entre chaque manche.
+            if (!SensiFinder.Active || (SensiFinder.TestNumber == 1 && !SensiFinder.Tracking))
+                Music.Play("chargement", 0f);
         }
         else
         {
@@ -387,6 +411,8 @@ void fragment() {
     /// <summary>Retour au menu principal : partie arrêtée, jeu en pause, musique du menu.</summary>
     void ShowMainMenu()
     {
+        SensiFinder.Cancel();
+        _sensi.Visible = false;
         _end.Visible = false;
         _buy.Visible = false;
         _menu.Visible = false;
@@ -408,6 +434,37 @@ void fragment() {
         _main.Visible = false;
         Music.FadeOut(4f);
         StartRun();
+    }
+
+    // ---------- Trouver ma sensi ----------
+
+    void StartSensi()
+    {
+        _sensi.Visible = false;
+        _main.Visible = false;
+        _end.Visible = false;
+        Scenarios.Current = null;
+        SensiFinder.Begin(Settings.I.Sensitivity);
+        SensiFinder.ApplyStep(Settings.I);
+        Music.FadeOut(2f);
+        StartRun();
+    }
+
+    /// <summary>Fin d'une étape du test : étape suivante, ou écran de résultat.</summary>
+    void SensiStepDone()
+    {
+        if (SensiFinder.StepDone())
+        {
+            SensiFinder.ApplyStep(Settings.I);
+            StartRun();
+            return;
+        }
+        Session.State = RunState.Finished;
+        _targets.ClearAll();
+        _sensi.ShowResult();
+        GetTree().Paused = true;
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Music.Play("stats1", 2f);
     }
 
     void ShowEndScreen()
@@ -454,6 +511,13 @@ void fragment() {
 
         // Mode ou durée changés, ou compte à rebours interrompu : on relance une partie propre.
         bool changed = s.Mode != _modeAtMenuOpen || !Mathf.IsEqualApprox(s.RunDuration, _durationAtMenuOpen);
+
+        // "Trouver ma sensi" : changer le mode, la durée ou la sensi en plein test l'abandonne.
+        if (SensiFinder.Active && (changed || !Mathf.IsEqualApprox(s.Sensitivity, SensiFinder.BaseSens)))
+        {
+            ShowMainMenu();
+            return;
+        }
         if (changed || Session.State == RunState.Countdown)
         {
             StartRun();

@@ -182,12 +182,39 @@ Tout se règle dans le menu (Échap) et est sauvegardé automatiquement
 - **Son** : volume général, des tirs et des hits, son de hit, bruits de pas.
 - **Cibles** : taille, nombre, points de vie, durée de vie, distance, angle, hauteur, vitesse, durée de session.
 
+## Trouver ma sensi
+
+Bouton **Trouver ma sensi** en bas du menu principal (scripts/SensiFinder.cs et SensiScreen.cs).
+
+- Des tests d'environ 30 s : 20 s de flicks (une boule à la fois, de 8 à 18 m, sur 110° : petits et grands flicks)
+  puis 10 s de tracking (boule mobile de 8 balles).
+- Chaque test utilise ta sensi multipliée, **sans l'afficher** (le HUD montre seulement « Test 3 / 9 »).
+- **Recherche adaptative** : gros écarts au début (÷1,35, ×1 et ×1,35 dans le désordre). Ensuite :
+  - si la meilleure est au bord (la plus basse ou la plus haute testée), on va plus loin dans ce sens
+    (jusqu'à ×0,4 ou ×2,5) : le test s'adapte à un joueur dont la sensi est très loin de la bonne ;
+  - sinon on resserre autour d'elle (écart ±16 %, puis ±8 %, puis ±4 %) et on s'arrête vers ±2 %.
+  - En général 9 tests (environ 5 min), 13 au plus.
+- Résultat lissé : une courbe passe par les notes proches de la meilleure ; son sommet donne la sensi, ce qui
+  limite l'effet d'une manche ratée par hasard. En simulation (joueur dont la bonne sensi va de ×0,55 à ×2),
+  l'erreur est d'environ 1 % (4 % au pire) avec 8 % de variation aléatoire d'une manche à l'autre.
+- Note de chaque sensi : 70 % flick (boules par minute × précision), 30 % précision en tracking,
+  par rapport à la meilleure testée.
+- La tendance des flicks de la meilleure sensi la corrige de 5 % au plus : trop loin souvent = un peu plus bas,
+  trop tôt souvent = un peu plus haut.
+- Écran de résultat : sensi et eDPI conseillés, tableau de toutes les sensis testées, boutons **Appliquer**,
+  **Garder ma sensi** et **Refaire le test**. Les 20 derniers résultats sont gardés (`user://sensi.cfg`) et la
+  médiane des 5 derniers est affichée : refais le test 2 ou 3 jours de suite et garde la valeur qui revient.
+- Échap met en pause ; le menu principal, F1 à F5 ou un changement de sensi dans les réglages abandonnent le test.
+  Aucun score ni record n'est enregistré pour ces manches.
+
 ## Performance
 
 - Rendu **Compatibility** (OpenGL) : la scène est simple (pas d'ombres ni d'effets), ce rendu donne
   environ 35 % d'images par seconde en plus que Forward+ pour un résultat identique à l'écran.
 - FPS non bloqués, V-Sync coupée, MSAA désactivé, pas d'ombres.
 - Physique à 128 Hz, caméra interpolée à chaque image.
+- Reprise de précision après un mouvement, mesurée en jeu : 109 ms en relâchant la touche, 102 ms en
+  contre-strafe (Riot : 110 ms et 104 ms).
 - Souris lue sans lissage (`Input.UseAccumulatedInput = false`).
 - Les tirs sont calculés mathématiquement (rayon/sphère et rayon/boîte), sans moteur physique.
 - Bots : ligne de vue recalculée 120 fois par seconde au plus, pose accroupie recalculée seulement quand elle change.
